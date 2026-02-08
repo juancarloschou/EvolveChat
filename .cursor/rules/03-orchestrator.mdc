@@ -1,0 +1,12 @@
+---
+description: AI Orchestrator — prompt, memory, LLM, feedback
+globs: orchestrator/**/*
+alwaysApply: false
+---
+
+# Orchestrator (Python FastAPI) — EvolveChat
+
+- **Stack**: Python 3.10+, FastAPI. HTTP client (httpx/aiohttp) to LLM Runtime and Memory Engine. Config via pydantic-settings or env.
+- **Responsibilities**: Build prompt (identity + values + memory + user message); call Memory for episodic/semantic/identity/vector; call LLM; store turn; on feedback, log to Learning Engine and apply prompt-tuning rules.
+- **Safety**: Never inject unsanitised user content into system prompt; escape or truncate. Filter by user_id/session_id; no cross-user data. On LLM timeout/error return a safe fallback message.
+- **Backlog**: Epic 1 (chat + memory), Epic 2 (store/retrieve), Epic 3 (US3.1 feedback, US3.4 prompt tuning), Epic 4 (US4.2 values, US4.3 emotions). See `orchestrator/README.md`, `docs/MEMORY_MODEL.md`, `docs/IDENTITY_VALUES_EMOTIONS.md`.

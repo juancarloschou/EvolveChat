@@ -1,0 +1,12 @@
+---
+description: Learning Engine — errors, LoRA training, prompt tuning
+globs: learning-engine/**/*
+alwaysApply: false
+---
+
+# Learning Engine — EvolveChat
+
+- **Stack**: Python 3.10+, PyTorch, PEFT, transformers. Data from Memory Engine (conversations + feedback). Output versioned LoRA adapters and prompt rules for Orchestrator.
+- **Responsibilities**: Classify feedback/errors; generate (input, desired_output) from errors; run LoRA training (base frozen); maintain prompt-tuning rules; optional belief updates in Memory. Do not learn from harmful or policy-violating feedback.
+- **Safety**: Anonymise or minimise PII in training data. After each training run, validate; do not deploy adapter if metrics regress. Support rollback (previous version loadable by LLM Runtime).
+- **Backlog**: Epic 3 (US3.1–US3.4), Epic 4 (US4.3), Epic 5 (US5.2, US5.3). See `learning-engine/README.md`, `docs/LEARNING_AND_LORA.md`.

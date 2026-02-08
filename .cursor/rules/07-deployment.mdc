@@ -1,0 +1,12 @@
+---
+description: Deployment — Docker, Compose, CI/CD
+globs: deployment/**/*
+alwaysApply: false
+---
+
+# Deployment — EvolveChat
+
+- **Secrets**: Never commit `.env`. Use `deployment/env.example` as template. Images tagged with version or git sha; use one registry (e.g. ACR, Docker Hub).
+- **Order**: Start DB and vector store first, then Memory/LLM, Orchestrator, API Gateway, Frontend (or as in docker-compose). All services expose `/health` or equivalent for probes.
+- **CI**: Build and test each module; optional integration test against Compose. See `deployment/README.md`, `deployment/CI-CD.md`, `docs/GETTING_STARTED.md`, `docs/DEPENDENCIES_MATRIX.md`.
+- **Backlog**: Epic 6 (US6.1 Docker, US6.2 CI/CD, US6.3 Compose/local K8s).

@@ -1,0 +1,51 @@
+# D2.1 — Build and test per module on push/PR (BACKLOG_DEMO_2_WEEKS §3.8, US6.2)
+# Reference: deployment/CI-CD.md, docs/RUN_TESTS_FOR_QA.md
+
+name: Build and test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Frontend — install and test
+        run: |
+          cd frontend
+          npm ci
+          npm test
+
+      - name: API Gateway — build and test
+        run: |
+          cd api-gateway
+          dotnet test EvolveChat.ApiGateway.sln
+
+      - name: Orchestrator — install and test
+        run: |
+          cd orchestrator
+          python -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements.txt
+          python -m pytest tests/ -v --tb=short
+
+      - name: Memory-engine — install and test
+        run: |
+          cd memory-engine
+          python -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements.txt
+          python -m pytest tests/ -v --tb=short
+
+      - name: Learning-engine — install and test
+        run: |
+          cd learning-engine
+          python -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements.txt
+          python -m pytest tests/ -v --tb=short

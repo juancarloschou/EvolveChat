@@ -1,0 +1,13 @@
+---
+description: Frontend (React) patterns and API usage
+globs: frontend/**/*
+alwaysApply: false
+---
+
+# Frontend (React) — EvolveChat
+
+- **Stack**: React (TypeScript preferred). Use env for API base URL (e.g. `VITE_API_URL`).
+- **API**: Call only the API Gateway. See `docs/API_CONTRACTS.md` for endpoints: POST `/chat`, POST `/feedback`, GET `/memory/history`, GET `/identity`, GET `/health`. Send JWT in `Authorization: Bearer <token>`.
+- **Feedback**: On 👍/👎 call `POST /feedback` with `session_id`, `message_id`, and `positive` (boolean). Handle 401 (redirect to login).
+- **Structure**: Prefer `src/components/`, `src/pages/`, `src/services/` (API client), `src/hooks/`. Keep UI accessible (semantic HTML, ARIA where needed).
+- **Backlog**: Epic 1 (US1.1 chat, US1.3 admin stats), Epic 3 (US3.1 feedback), Epic 5 (US5.1 history, US5.2 errors, US5.3 LoRA control). See `frontend/README.md` and `frontend/INSTRUCTIONS.md`.

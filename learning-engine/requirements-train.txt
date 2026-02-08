@@ -1,0 +1,8 @@
+# Optional: install only when running LoRA training (LE2.3).
+# Requires Python 3.10+ and ~8 GB GPU (see docs/LEARNING_AND_LORA.md).
+-r requirements.txt
+torch>=2.0.0
+transformers>=4.35.0
+peft>=0.7.0
+accelerate>=0.24.0
+datasets>=2.14.0

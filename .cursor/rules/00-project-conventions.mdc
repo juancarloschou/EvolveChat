@@ -1,0 +1,13 @@
+---
+description: EvolveChat monorepo conventions and source of truth
+alwaysApply: true
+---
+
+# EvolveChat Project Conventions
+
+- **Repo root**: `EvolveChat/` (monorepo). Each app lives in a subfolder: frontend, api-gateway, orchestrator, llm-runtime, memory-engine, learning-engine, deployment.
+- **Language**: Code, comments, commits, and API contracts in **English**.
+- **Single source of truth**: Architecture and backlog are in `docs/`. Before adding features, check `docs/BACKLOG.md` and `docs/ARCHITECTURE.md`. Follow `PROJECT_INSTRUCTIONS.md` for cross-cutting rules.
+- **Module boundaries**: Do not add cross-module dependencies that bypass the documented flow (Frontend → API Gateway → Orchestrator → LLM / Memory; Learning Engine consumes Memory and feedback).
+- **Secrets**: Never commit secrets. Use `deployment/env.example` as template; config via env or appsettings.
+- **Agent workflow**: When asked to implement a User Story, open the relevant module README and `docs/BACKLOG.md` to confirm Epic/Story and dependencies, then implement in the correct folder. When asked to **advance the demo**, use `docs/DEMO_PATH.md` and implement the next step in order (phases 1–6). For **task list by project** (parallel agents, UT/IT, integration), use `docs/BACKLOG_DEMO_2_WEEKS.md`; roles and context: `docs/AGENT_ROLES_AND_ONBOARDING.md`.

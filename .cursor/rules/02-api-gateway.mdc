@@ -1,0 +1,13 @@
+---
+description: API Gateway (.NET) endpoints and orchestration
+globs: api-gateway/**/*
+alwaysApply: false
+---
+
+# API Gateway (ASP.NET Core) — EvolveChat
+
+- **Stack**: ASP.NET Core 8. Auth with JWT Bearer; forward requests to Orchestrator via typed HttpClient. Use ILogger with structured logging and correlation IDs.
+- **Contracts**: Implement exactly the endpoints in `docs/API_CONTRACTS.md`: POST `/chat`, POST `/feedback`, GET `/memory/history`, GET `/identity`, GET `/health`. Keep DTOs consistent with that doc.
+- **Config**: Orchestrator base URL and JWT settings from appsettings or environment. No hardcoded URLs or keys. Do not log full message bodies (PII).
+- **Resilience**: Use Polly for retries when calling Orchestrator. Health endpoint should check Orchestrator (and optionally Memory) liveness.
+- **Backlog**: Epic 1 (US1.1, US1.3), Epic 2 (US2.1 via Orchestrator), Epic 6 (container). See `api-gateway/README.md` and `api-gateway/INSTRUCTIONS.md`.

@@ -1,0 +1,285 @@
+.admin-dashboard {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.admin-dashboard h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.admin-loading,
+.admin-error {
+  padding: 2rem;
+  text-align: center;
+}
+
+.admin-error {
+  color: #b91c1c;
+  background: #fde8e8;
+  border-radius: 8px;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.admin-stat {
+  background: #fff;
+  padding: 1rem;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-stat-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1e40af;
+}
+
+.admin-stat-label {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.admin-evolution {
+  margin-bottom: 2rem;
+}
+
+.admin-evolution h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.admin-evolution-count {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.admin-evolution-empty {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.admin-evolution-rules {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.admin-evolution-rules li {
+  margin-bottom: 0.35rem;
+}
+
+.admin-learning-errors {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+.admin-learning-errors h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.admin-learning-errors-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.admin-learning-errors-list li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-learning-errors-list li:last-child {
+  border-bottom: none;
+}
+
+.learn-mistake {
+  color: #b91c1c;
+}
+
+.learn-correction {
+  color: #15803d;
+}
+
+.learn-badge {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.admin-errors,
+.admin-sessions {
+  margin-bottom: 2rem;
+}
+
+.admin-errors h3,
+.admin-sessions h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.admin-errors-empty {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.admin-errors-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-errors-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin-errors-table th,
+.admin-errors-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-errors-table th {
+  font-weight: 600;
+  color: #374151;
+  background: #f9fafb;
+}
+
+.admin-errors-session,
+.admin-errors-msg {
+  font-family: ui-monospace, monospace;
+}
+
+.admin-errors-ts {
+  color: #6b7280;
+}
+
+.admin-session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-session-list li button {
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-session-list li button:hover {
+  background: #f9fafb;
+}
+
+.admin-session-list li button.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.session-id {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+}
+
+.session-meta,
+.session-date {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.admin-history {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+.admin-history h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.admin-message-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-msg {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border-left: 3px solid #94a3b8;
+}
+
+.admin-msg--user {
+  background: #e8f0fe;
+  border-left-color: #2563eb;
+}
+
+.admin-msg--assistant {
+  background: #f0f4f8;
+  border-left-color: #64748b;
+}
+
+.admin-msg-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #555;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.admin-msg-content {
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.app-nav {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.app-nav a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.app-nav a:hover {
+  text-decoration: underline;
+}
+
+.app-nav a.active {
+  font-weight: 600;
+}

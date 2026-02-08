@@ -1,0 +1,12 @@
+---
+description: LLM Runtime — inference and LoRA adapters
+globs: llm-runtime/**/*
+alwaysApply: false
+---
+
+# LLM Runtime — EvolveChat
+
+- **Stack**: PyTorch; Ollama or vLLM or HuggingFace + bitsandbytes for 8 GB GPU. PEFT/LoRA for adapter loading. Base model frozen; only adapters are loaded and versioned.
+- **Responsibilities**: Inference (prompt + optional adapter version → text); list/load LoRA by version; optional safety filters. Do not execute user input as code; treat all input as data.
+- **Versioning**: Each adapter has a unique version (e.g. timestamp or git sha). Support rollback (load previous adapter). For 8 GB GPU use quantization (e.g. 4-bit) and small LoRA rank.
+- **Backlog**: Epic 1 (US1.1), Epic 3 (US3.3 LoRA), Epic 5 (US5.3 rollback), Epic 6 (container, GPU). See `llm-runtime/README.md`, `docs/LEARNING_AND_LORA.md`.

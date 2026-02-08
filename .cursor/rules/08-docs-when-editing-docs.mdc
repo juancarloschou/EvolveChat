@@ -1,0 +1,14 @@
+---
+description: When editing docs/ — follow Documentation Agent role and keep traceability
+globs: docs/**/*
+---
+
+# When Editing docs/
+
+You are touching project documentation. Consider the **Documentation Agent** responsibilities:
+
+- **Technical**: If you change architecture, APIs, or module behaviour, update `docs/ARCHITECTURE.md`, `docs/API_CONTRACTS.md`, or the relevant module README/INSTRUCTIONS as needed.
+- **Traceability**: If you change scope or tasks, keep `docs/BACKLOG.md` and `docs/AGENT_TASKS.md` aligned.
+- **Ethics**: If you change anything about identity, values, guardrails, or oversight, update `docs/ETHICS_AND_TRACEABILITY.md` and/or `docs/IDENTITY_VALUES_EMOTIONS.md`.
+
+Full role definition: `docs/DOCUMENTATION_AGENT_ROLE.md`. Role onboarding: `docs/AGENT_ROLES_AND_ONBOARDING.md`.

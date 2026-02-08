@@ -1,0 +1,121 @@
+# EvolveChat — Full stack for local demo (D1.2, D2.2)
+# Demo in one command: run Ollama on host (ollama serve; ollama pull <model>), then:
+#   cd deployment && docker-compose up --build
+# Optional: copy deployment/env.example to deployment/.env (e.g. OLLAMA_MODEL).
+# One command = full stack except Ollama (which runs on host).
+# GPU: add runtime: nvidia to llm-runtime if needed for local inference.
+# (Compose V2: no 'version' key; it is obsolete and ignored.)
+
+services:
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: godmarketing
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d godmarketing"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Optional: uncomment when vector store is used
+  # qdrant:
+  #   image: qdrant/qdrant:latest
+  #   ports:
+  #     - "6333:6333"
+  #   volumes:
+  #     - qdrant_data:/qdrant/storage
+
+  memory-engine:
+    build: ../memory-engine
+    ports:
+      - "5001:5001"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DB_NAME: godai
+      IDENTITY_DB_URI: postgresql://postgres:postgres@postgres:5432/godmarketing
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  learning-engine:
+    build: ../learning-engine
+    ports:
+      - "5002:5002"
+    # No external deps for rules API (in-memory store)
+
+  llm-runtime:
+    build: ../llm-runtime
+    ports:
+      - "8081:8080"
+    environment:
+      # Ollama on host: host.docker.internal (Windows/Mac); Linux: use extra_hosts below
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+    # Linux: host.docker.internal may need extra_hosts (Compose 2.1+ supports host-gateway)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # No depends_on for Ollama; must be running on host before/parallel to compose
+
+  orchestrator:
+    build: ../orchestrator
+    ports:
+      - "8000:8000"
+    environment:
+      LLM_BASE_URL: http://llm-runtime:8080
+      MEMORY_ENGINE_URL: http://memory-engine:5001
+      LEARNING_ENGINE_URL: http://learning-engine:5002
+    depends_on:
+      - llm-runtime
+      - memory-engine
+      - learning-engine
+
+  api-gateway:
+    build: ../api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # .NET Configuration: Section__Key env vars override appsettings (no ORCHESTRATOR_URL)
+      Orchestrator__BaseUrl: http://orchestrator:8000
+      MemoryEngine__BaseUrl: http://memory-engine:5001
+      LearningEngine__BaseUrl: http://learning-engine:5002
+    depends_on:
+      - orchestrator
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  mongodb_data:
+  postgres_data:
+  # qdrant_data:

@@ -1,0 +1,47 @@
+# Environment and secrets
+.env
+.env.local
+*.pfx
+
+# Build and dependencies
+node_modules/
+bin/
+obj/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.suo
+*.user
+
+# Logs and temp
+logs/
+*.log
+tmp/
+temp/
+
+# Model and adapter weights (large files)
+*.bin
+*.safetensors
+*.pt
+*.pth
+/models/
+/adapters/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test and coverage
+coverage/
+.coverage
+htmlcov/
+*.trx
+TestResults/

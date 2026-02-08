@@ -1,0 +1,4 @@
+# Integration tests (IT1.x, IT2.x) — run after docker-compose up
+# Usage: pip install -r requirements.txt && python -m pytest -v (with stack up)
+requests>=2.28.0
+pytest>=7.0.0

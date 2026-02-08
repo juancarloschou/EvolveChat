@@ -1,0 +1,12 @@
+---
+description: Memory Engine — episodic, semantic, vector, identity
+globs: memory-engine/**/*
+alwaysApply: false
+---
+
+# Memory Engine — EvolveChat
+
+- **Stores**: Episodic (MongoDB), semantic + identity (SQL), vector (Qdrant/FAISS). See `docs/MEMORY_MODEL.md`.
+- **Isolation**: Always filter by user_id/session_id; never return another user's data. Identity rows versioned; avoid in-place overwrites without audit.
+- **Vector**: Use same embedding model as elsewhere; normalise before indexing. Version SQL and schema changes; document migrations.
+- **Backlog**: Epic 2 (US2.1–US2.3), Epic 1 (US1.2), Epic 4 (US4.1). See `memory-engine/README.md` and `memory-engine/INSTRUCTIONS.md`.
