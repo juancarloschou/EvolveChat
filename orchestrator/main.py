@@ -11,7 +11,7 @@ import uuid
 from typing import Literal
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings
 
@@ -38,6 +38,15 @@ EMOTIONAL_STATE_STYLE: dict[EmotionalState, str] = {
     "curiosity": "More exploratory; ask questions and show interest in the user's perspective.",
     "concern": "Be cautious; if ethical or safety implications arise, suggest human review or qualify your answer.",
 }
+
+TWIN_STATUS_MESSAGES: dict[str, str] = {
+    "accepted": "Twin events received and stored. Procedural hints will refresh.",
+    "ignored_capture_disabled": "Twin capture is disabled. Events were ignored.",
+    "unauthorized": "Twin ingest rejected: invalid API key.",
+    "idempotent": "Twin batch already processed. No duplicate events were stored.",
+}
+
+PROCEDURAL_BLOCK_TITLE = "Observed work patterns (AI Twin v2, operator-controlled):"
 
 
 def compute_emotional_state(
@@ -70,6 +79,7 @@ class Settings(BaseSettings):
     learning_engine_url: str = Field(default="", alias="LEARNING_ENGINE_URL")
     request_timeout_seconds: float = Field(default=120.0, alias="ORCHESTRATOR_LLM_TIMEOUT")
     memory_turns_context: int = Field(default=10, alias="MEMORY_TURNS_CONTEXT")
+    twin_ingest_api_key: str = Field(default="", alias="TWIN_INGEST_API_KEY")
 
     class Config:
         env_file = ".env"
@@ -79,6 +89,7 @@ class Settings(BaseSettings):
 class ChatRequest(BaseModel):
     message: str
     session_id: str
+    user_id: str | None = Field(default=None, description="Operator id for procedural twin context (Epic 7)")
 
 
 class ChatResponse(BaseModel):
@@ -116,6 +127,7 @@ async def chat(body: ChatRequest):
     if not (body.message or "").strip():
         raise HTTPException(status_code=400, detail="message is required")
     session_id = body.session_id or "default"
+    operator_id = (body.user_id or "").strip() or "default"
     llm: LLMClient = app.state.llm
     memory: MemoryClient = app.state.memory
     settings: Settings = app.state.settings
@@ -152,8 +164,23 @@ async def chat(body: ChatRequest):
     # O2.4: Functional emotional state from context; modulates tone in prompt
     num_turns = len(turns) if turns else 0
     emotional_state = compute_emotional_state(identity_loaded=identity_loaded, num_turns=num_turns)
+
+    procedural_context: str | None = None
+    try:
+        settings = await memory.get_twin_settings(operator_id)
+        if settings.get("capture_enabled", True):
+            hint = await memory.get_twin_procedural(operator_id)
+            if hint and (hint.get("summary") or "").strip():
+                procedural_context = str(hint.get("summary", ""))[:4000]
+        # When capture is disabled, omit procedural block (privacy).
+    except Exception:
+        pass
+
     system_prompt = build_system_prompt(
-        identity, prompt_rules=prompt_rules, emotional_state=emotional_state
+        identity,
+        prompt_rules=prompt_rules,
+        emotional_state=emotional_state,
+        procedural_context=procedural_context,
     )
     prompt = build_full_prompt(system_prompt, history_lines, body.message)
 
@@ -184,6 +211,77 @@ class FeedbackRequest(BaseModel):
     session_id: str
     message_id: str
     positive: bool
+
+
+class TwinEventItem(BaseModel):
+    type: str
+    source: str = "unknown"
+    payload: dict = Field(default_factory=dict)
+    ts: str | None = None
+    client_event_id: str | None = None
+
+
+class TwinEventsIngestRequest(BaseModel):
+    user_id: str = "default"
+    events: list[TwinEventItem] = Field(default_factory=list)
+    idempotency_key: str | None = None
+
+
+def _twin_status_payload(status_code: str, **extra) -> dict:
+    """Build consistent Twin ingest status payload (T7V2.2)."""
+    return {
+        "status_code": status_code,
+        "status_message": TWIN_STATUS_MESSAGES.get(status_code, ""),
+        **extra,
+    }
+
+
+@app.post("/twin/events")
+async def twin_events_ingest(
+    body: TwinEventsIngestRequest,
+    x_twin_api_key: str | None = Header(default=None, alias="X-Twin-Api-Key"),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    """
+    Ingest work events from local agent or IDE extension (Epic 7 / US7.1).
+    Optional TWIN_INGEST_API_KEY: when set, X-Twin-Api-Key header must match.
+    """
+    cfg: Settings = app.state.settings
+    if (cfg.twin_ingest_api_key or "").strip():
+        if (x_twin_api_key or "").strip() != (cfg.twin_ingest_api_key or "").strip():
+            raise HTTPException(
+                status_code=401,
+                detail=_twin_status_payload("unauthorized", reason="invalid_api_key"),
+            )
+
+    memory: MemoryClient = app.state.memory
+    uid = (body.user_id or "default").strip() or "default"
+    try:
+        st = await memory.get_twin_settings(uid)
+        if not st.get("capture_enabled", True):
+            return _twin_status_payload(
+                "ignored_capture_disabled",
+                received=True,
+                ignored=True,
+                reason="ignored_capture_disabled",
+            )
+    except Exception:
+        pass
+
+    if not body.events:
+        return _twin_status_payload("accepted", received=True, inserted=0, idempotent=False)
+
+    events_payload = [e.model_dump(exclude_none=True) for e in body.events]
+    key = body.idempotency_key or idempotency_key
+    try:
+        result = await memory.post_twin_work_events_batch(
+            uid, events_payload, idempotency_key=key
+        )
+        if result.get("idempotent", False):
+            return _twin_status_payload("idempotent", received=True, **result)
+        return _twin_status_payload("accepted", received=True, **result)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Memory twin ingest error: {e!s}") from e
 
 
 @app.post("/feedback")
@@ -233,8 +331,9 @@ def build_system_prompt(
     identity: dict,
     prompt_rules: list[str] | None = None,
     emotional_state: EmotionalState | None = None,
+    procedural_context: str | None = None,
 ) -> str:
-    """Build system prompt from identity (O2.1), values (O2.2), prompt tuning (O2.3), and emotional state (O2.4)."""
+    """Build system prompt from identity (O2.1), values (O2.2), prompt tuning (O2.3), emotional state (O2.4), procedural twin (Epic 7)."""
     name = identity.get("name", "Assistant")
     mission = identity.get("mission", "")
     tone = identity.get("tone", "")
@@ -256,6 +355,8 @@ def build_system_prompt(
         ])
     if prompt_rules:
         lines.extend(["", "Prompt tuning (apply in your responses):"] + [f"- {r}" for r in prompt_rules if (r or "").strip()])
+    if procedural_context and procedural_context.strip():
+        lines.extend(["", PROCEDURAL_BLOCK_TITLE, procedural_context.strip()])
     return "\n".join(l for l in lines if l is not None and l != "").strip()
 
 

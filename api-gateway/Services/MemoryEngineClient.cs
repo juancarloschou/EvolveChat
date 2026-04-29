@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace EvolveChat.ApiGateway.Services;
 
@@ -60,4 +61,35 @@ public class MemoryEngineClient : IMemoryEngineClient
             e.TryGetProperty("ts", out var ts) ? ts.GetString() : null
         )).ToList();
     }
+
+    public async Task<JsonDocument> GetWorkEventsAsync(string userId, int limit, CancellationToken cancellationToken = default)
+    {
+        var uid = Uri.EscapeDataString(userId);
+        var r = await _http.GetAsync($"admin/work-events?user_id={uid}&limit={limit}", cancellationToken);
+        r.EnsureSuccessStatusCode();
+        var text = await r.Content.ReadAsStringAsync(cancellationToken);
+        return JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "[]" : text);
+    }
+
+    public async Task<JsonDocument> GetTwinSettingsAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var uid = Uri.EscapeDataString(userId);
+        var r = await _http.GetAsync($"twin/settings?user_id={uid}", cancellationToken);
+        r.EnsureSuccessStatusCode();
+        var text = await r.Content.ReadAsStringAsync(cancellationToken);
+        return JsonDocument.Parse(text);
+    }
+
+    public async Task<JsonDocument> PutTwinSettingsAsync(string userId, bool captureEnabled, CancellationToken cancellationToken = default)
+    {
+        var body = new TwinSettingsMemoryBody(userId, captureEnabled);
+        var r = await _http.PutAsJsonAsync("twin/settings", body, cancellationToken);
+        r.EnsureSuccessStatusCode();
+        var text = await r.Content.ReadAsStringAsync(cancellationToken);
+        return JsonDocument.Parse(text);
+    }
+
+    private record TwinSettingsMemoryBody(
+        [property: JsonPropertyName("user_id")] string UserId,
+        [property: JsonPropertyName("capture_enabled")] bool CaptureEnabled);
 }

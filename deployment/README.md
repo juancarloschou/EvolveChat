@@ -4,6 +4,12 @@ Docker, Docker Compose, optional Kubernetes and Azure scripts for local and prod
 
 ## Demo in one command (D2.2)
 
+### Windows host (Docker)
+
+For `docker-compose` on Windows you need a running Docker engine. The usual path is **Docker Desktop** (install from Docker; start it before `docker-compose up`). Alternatives: **Docker Engine inside WSL2**, or another setup that exposes the `docker` CLI to your shell.
+
+**Human checklist:** (1) Start Docker Desktop (or your Docker engine). (2) Wait until Docker reports “running”. (3) In a terminal: `cd deployment` then `docker-compose up --build`. (4) In another terminal, run integration tests from `deployment/tests/` (see [tests/README.md](tests/README.md)) with `GATEWAY_URL=http://localhost:8080` unless you mapped ports differently.
+
 **Prerequisite:** Run **Ollama on the host** (not in Docker):
 
 ```bash
@@ -41,6 +47,14 @@ deployment/
 ├── INSTRUCTIONS.md      # Dev instructions
 └── README.md (this file)
 ```
+
+## Twin IA — local model baseline (LM3.1–LM3.3)
+
+Reproducible host profiling, model shortlist, and Ollama benchmark gate:
+
+- **LM3.1:** [scripts/Profile-TwinHostHardware.ps1](scripts/Profile-TwinHostHardware.ps1) (PowerShell; CPU, RAM, GPU / `nvidia-smi` when available).
+- **LM3.2:** [../llm-runtime/docs/MODEL_MATRIX_LOCAL_UNDER_10B.md](../llm-runtime/docs/MODEL_MATRIX_LOCAL_UNDER_10B.md).
+- **LM3.3:** [docs/OLLAMA_BENCHMARK_GATE.md](docs/OLLAMA_BENCHMARK_GATE.md).
 
 ## Backlog
 

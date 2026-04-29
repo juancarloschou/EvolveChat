@@ -31,6 +31,7 @@ When asked to "advance the demo" or "implement the next step", open `docs/DEMO_P
 | Epic 4 — Identity/emotions | memory-engine, orchestrator, learning-engine | llm-runtime |
 | Epic 5 — Admin | frontend, memory-engine, learning-engine | api-gateway |
 | Epic 6 — Deploy | deployment, all modules | — |
+| Epic 7 — Personal twin | memory-engine, orchestrator, api-gateway, personal-agent, frontend (admin) | learning-engine (LoRA export), llm-runtime (`GET /adapters`) |
 
 ## 3. Docs by Task Type
 

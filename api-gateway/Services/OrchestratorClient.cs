@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace EvolveChat.ApiGateway.Services;
@@ -24,5 +25,22 @@ public class OrchestratorClient : IOrchestratorClient
     {
         var response = await _http.PostAsJsonAsync("feedback", request, cancellationToken: cancellationToken);
         response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<HttpResponseMessage> PostTwinEventsJsonAsync(
+        string jsonBody,
+        string? twinApiKey,
+        string? idempotencyKey,
+        CancellationToken cancellationToken = default)
+    {
+        using var msg = new HttpRequestMessage(HttpMethod.Post, "twin/events")
+        {
+            Content = new StringContent(jsonBody, Encoding.UTF8, "application/json"),
+        };
+        if (!string.IsNullOrWhiteSpace(twinApiKey))
+            msg.Headers.TryAddWithoutValidation("X-Twin-Api-Key", twinApiKey);
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            msg.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+        return await _http.SendAsync(msg, cancellationToken);
     }
 }

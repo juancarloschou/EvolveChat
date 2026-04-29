@@ -163,3 +163,74 @@ If the JPO or product owner wants these changes, update design docs and assign t
 - [DEMO_PATH.md](DEMO_PATH.md) — Phased implementation and Cursor prompts.
 - [ARCHITECT_DESIGN_REVIEW_AND_RISKS.md](ARCHITECT_DESIGN_REVIEW_AND_RISKS.md) §2.2, §6.1 — Demo depends on LLM behaviour; use Llama/Mistral; ensure evolution panel has data.
 - [LEARNING_AND_LORA.md](LEARNING_AND_LORA.md) — Prompt tuning vs LoRA; validation and rollback for adapters.
+
+---
+
+## 7. AI Twin v2 — Onboarding and message pack
+
+Use this section for Epic 7 demos and onboarding where the audience needs to understand consent, ingest status, and procedural hints quickly.
+
+### 7.1 Onboarding copy (admin/toggle)
+
+Recommended text:
+
+- **Title:** `Personal AI Twin (operator-local)`
+- **Description:** `Capture selected work signals (for example save events and tool metadata) to build procedural hints for your assistant.`
+- **Privacy note:** `No raw file contents or secrets are required for this flow. You stay in control and can disable capture at any time.`
+- **Toggle ON helper:** `Capture is enabled. New events can be used to refresh procedural hints.`
+- **Toggle OFF helper:** `Capture is disabled. New events will be ignored until you enable capture again.`
+
+### 7.2 Ingest outcome messages (UI or logs)
+
+Standardize on these **machine `status_code`** values and **user-facing** `status_message` strings for `/v1/twin/events` (see [API_CONTRACTS.md](API_CONTRACTS.md) — T7R.2):
+
+| `status_code` | Typical HTTP | User-facing `status_message` (stable) |
+|-----------------|-------------|----------------------------------------|
+| `accepted` | 200 | Twin events received and stored. Procedural hints will refresh. |
+| `ignored_capture_disabled` | 200 | Twin capture is disabled. Events were ignored. |
+| `idempotent` | 200 | Twin batch already processed. No duplicate events were stored. |
+| `unauthorized` | 401 (in `detail`) | Twin ingest rejected: invalid API key. |
+
+### 7.3 Chat procedural block (when enabled)
+
+The orchestrator injects a **fixed title line** (operator control, no AGI framing), then the procedural summary from memory:
+
+- **Title (system prompt):** `Observed work patterns (AI Twin v2, operator-controlled):`
+- **Body:** Short bullet or paragraph derived from stored work signals (concise, actionable; no claim of autonomous agency).
+
+Example **shape** the model may see after ingest (illustrative body only):
+
+`Observed work patterns (AI Twin v2, operator-controlled):`  
+`Focus on concise, actionable steps, prefer incremental changes, and surface verification commands when relevant.`
+
+Guidelines (align with [NAMING_AND_BRANDING.md](NAMING_AND_BRANDING.md), [ETHICS_AND_TRACEABILITY.md](ETHICS_AND_TRACEABILITY.md)):
+
+- Keep this short (one compact block).
+- Do not claim autonomy, AGI, or a full “clone” of the person.
+- Preserve **operator control** language in the title line.
+
+### 7.4 Epic 7 demo script (copy-paste) — T7V2.4
+
+**Audience line:** “EvolveChat can use **operator-local work signals** to shape *style* and *next steps* in chat — you choose when capture is on, and you can turn it off anytime.”
+
+| Step | Presenter action | Expected outcome |
+|------|------------------|------------------|
+| **A** | Open **Admin** → Twin section. Confirm **capture ON** and optional API key if your stack requires it. | UI shows ON helper: new events can refresh procedural hints (see §7.1). |
+| **B** | Trigger work events (e.g. save files in VS Code with the EvolveChat extension, or use a scripted `POST` batch). | `POST /v1/twin/events` returns **`status_code: accepted`** (when events are stored). |
+| **C** | In chat, send: `Use my recent work pattern and propose the next 3 implementation steps for improving admin observability.` | Reply reflects **procedural** style (§7.3); may cite incremental / test-first patterns if signals exist. |
+| **D** | In Admin, set **capture OFF**. Send another ingest batch (same path as B). | JSON shows **`status_code: ignored_capture_disabled`**, **`ignored: true`**; no new twin events persisted for that batch. |
+| **E** | (Optional) Wrong key: call ingest with invalid `X-Twin-Api-Key` when `TWIN_INGEST_API_KEY` is set. | **401** with `detail.status_code: unauthorized`. |
+| **F** | (Optional) Repeat B with same **`Idempotency-Key`**. | **`status_code: idempotent`** on replay; no duplicate inserts. |
+
+**Example HTTP (bash; set `GATEWAY_URL` first, e.g. `http://localhost:8080`):**
+
+```bash
+curl -sS -X POST "${GATEWAY_URL}/v1/twin/events" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: demo-batch-001" \
+  -d '{"user_id":"default","events":[{"type":"code_save","source":"demo","payload":{"file":"src/App.tsx"}}]}'
+```
+
+**PowerShell:** `curl.exe` with the same flags, or `Invoke-RestMethod` with an equivalent JSON body.
+
+**Productization gates after this script:** Run [T7R_PRODUCTIZATION_GATES.md](T7R_PRODUCTIZATION_GATES.md) (T7R.1–T7R.5) and attach evidence to the release packet.

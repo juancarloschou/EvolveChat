@@ -2,8 +2,9 @@
 LLM Runtime — Inference endpoint (Ollama proxy for PMV).
 Exposes POST /generate: accepts prompt, returns generated text.
 """
-import os
+import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -16,6 +17,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
     default_model: str = Field(default="llama3.2", alias="OLLAMA_MODEL")
     request_timeout_seconds: float = Field(default=120.0, alias="LLM_REQUEST_TIMEOUT")
+    adapters_dir: str = Field(default="adapters", alias="ADAPTERS_DIR")
 
     class Config:
         env_file = ".env"
@@ -28,6 +30,10 @@ class GenerateRequest(BaseModel):
     model: str | None = None
     max_tokens: int | None = None
     temperature: float | None = None
+    adapter_version: str | None = Field(
+        default=None,
+        description="Reserved: LoRA bundle folder name under ADAPTERS_DIR (US3.3 / LE2.3).",
+    )
 
 
 class GenerateResponse(BaseModel):
@@ -45,6 +51,38 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="EvolveChat LLM Runtime", version="0.1.0", lifespan=lifespan)
+
+
+def _list_adapter_versions(adapters_dir: str) -> list[dict]:
+    """Subdirectories of ADAPTERS_DIR containing manifest.json (LE2.3 / US5.3)."""
+    root = Path(adapters_dir)
+    if not root.is_dir():
+        return []
+    out: list[dict] = []
+    for child in sorted(root.iterdir()):
+        if not child.is_dir():
+            continue
+        manifest = child / "manifest.json"
+        if not manifest.is_file():
+            continue
+        try:
+            meta = json.loads(manifest.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            meta = {}
+        out.append({
+            "version": child.name,
+            "path": str(child.resolve()),
+            "manifest": meta,
+        })
+    return out
+
+
+@app.get("/adapters")
+async def list_adapters():
+    """List prepared LoRA / adapter bundles (manifest + train.jsonl). Ollama does not load these automatically yet."""
+    settings: Settings = app.state.settings
+    versions = _list_adapter_versions(settings.adapters_dir)
+    return {"adapters_dir": settings.adapters_dir, "versions": versions, "active": None}
 
 
 @app.get("/health")
@@ -67,6 +105,8 @@ async def generate(body: GenerateRequest):
     Generate text from a prompt. Proxies to Ollama /api/generate.
     """
     settings: Settings = app.state.settings
+    # adapter_version reserved for future native adapter wiring (US3.3); Ollama PMV ignores it.
+    _ = body.adapter_version
     model = body.model or settings.default_model
     url = f"{settings.ollama_base_url.rstrip('/')}/api/generate"
     payload = {

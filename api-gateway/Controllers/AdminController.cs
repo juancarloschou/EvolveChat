@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using EvolveChat.ApiGateway.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -102,4 +103,68 @@ public class AdminController : ControllerBase
             return StatusCode(502, new { detail = "Learning Engine unavailable" });
         }
     }
+
+    /// <summary>Recent work events for personal twin timeline (Epic 7).</summary>
+    [HttpGet("work-events")]
+    public async Task<IActionResult> GetWorkEvents(
+        [FromQuery(Name = "user_id")] string userId = "default",
+        [FromQuery] int limit = 100,
+        CancellationToken cancellationToken = default)
+    {
+        if (limit < 1 || limit > 500)
+            return BadRequest(new { detail = "limit must be between 1 and 500" });
+        try
+        {
+            var doc = await _memory.GetWorkEventsAsync(userId, limit, cancellationToken);
+            return Content(doc.RootElement.GetRawText(), "application/json");
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(502, new { detail = "Memory Engine unavailable" });
+        }
+    }
+
+    /// <summary>Get twin capture consent settings.</summary>
+    [HttpGet("twin-settings")]
+    public async Task<IActionResult> GetTwinSettings(
+        [FromQuery(Name = "user_id")] string userId = "default",
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var doc = await _memory.GetTwinSettingsAsync(userId, cancellationToken);
+            return Content(doc.RootElement.GetRawText(), "application/json");
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(502, new { detail = "Memory Engine unavailable" });
+        }
+    }
+
+    /// <summary>Update twin capture consent (privacy).</summary>
+    [HttpPut("twin-settings")]
+    public async Task<IActionResult> PutTwinSettings(
+        [FromBody] TwinSettingsPutDto body,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var uid = string.IsNullOrWhiteSpace(body.UserId) ? "default" : body.UserId;
+            var doc = await _memory.PutTwinSettingsAsync(uid, body.CaptureEnabled, cancellationToken);
+            return Content(doc.RootElement.GetRawText(), "application/json");
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(502, new { detail = "Memory Engine unavailable" });
+        }
+    }
+}
+
+public class TwinSettingsPutDto
+{
+    [JsonPropertyName("user_id")]
+    public string UserId { get; set; } = "default";
+
+    [JsonPropertyName("capture_enabled")]
+    public bool CaptureEnabled { get; set; }
 }

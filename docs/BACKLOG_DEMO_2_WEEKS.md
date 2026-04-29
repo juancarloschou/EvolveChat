@@ -212,6 +212,82 @@ Ver [DEMO_FLOW_VALUE.md](DEMO_FLOW_VALUE.md) para el flujo completo y el guion d
 
 ---
 
+### 3.9 AI Twin v2 (Epic 7 execution batch)
+
+Goal: make the personal twin flow easier to demo and operate by standardizing onboarding and user-facing system messages.
+
+| ID | US | Sem | Descripción | Criterio de aceptación | UT | IT | Paralelo |
+|----|-----|-----|-------------|------------------------|----|----|----------|
+| **T7V2.1** | US7.3 | 2 | **Onboarding/consent copy:** define and implement consistent copy for capture on/off states in admin and first-use helper text (what is captured, what is not, operator control). | Admin shows clear consent copy; capture toggle states are explicit and understandable. | Sí | — | Sí |
+| **T7V2.2** | US7.1 | 2 | **Ingest acknowledgment messages:** when `/v1/twin/events` is accepted or ignored, expose stable status messages (accepted, ignored because capture disabled, unauthorized key). | UI/admin can display a deterministic message per ingest outcome; responses remain machine-readable. | Sí | Sí [INT] | Sí |
+| **T7V2.3** | US7.2 | 2 | **Procedural hints message pack:** define the exact “Observed work patterns” block style for chat and align wording with branding/ethics (no AGI claims, human control). | Chat shows consistent procedural block text when enabled; wording aligned with NAMING_AND_BRANDING and ETHICS docs. | Sí | Sí [INT] | Sí |
+| **T7V2.4** | US7.4 | 2 | **Twin v2 demo script messages:** add copy-paste script for “save files -> ingest -> procedural summary -> better contextual answer”. | Presenter can run Epic 7 demo end-to-end with scripted prompts and expected outputs. | — | — | Sí |
+
+**Recommended order:** T7V2.1 -> T7V2.2 -> T7V2.3 -> T7V2.4.
+
+**Docs de referencia:** [AGENT_ROLES_AND_ONBOARDING.md](AGENT_ROLES_AND_ONBOARDING.md), [DEMO_SCRIPT_MESSAGES.md](DEMO_SCRIPT_MESSAGES.md), [API_CONTRACTS.md](API_CONTRACTS.md), [NAMING_AND_BRANDING.md](NAMING_AND_BRANDING.md), [ETHICS_AND_TRACEABILITY.md](ETHICS_AND_TRACEABILITY.md).
+
+---
+
+### 3.9b AI Twin v2+ (2-month productization window)
+
+Goal: deliver the **best feasible Twin IA product** in ~8 weeks with strict scope control, quality gates, and demo reliability.
+
+| ID | Window | Description | Acceptance criteria | Owner |
+|----|--------|-------------|---------------------|-------|
+| **T7R.1** | W1-W2 | Scope lock and “in/out” decision based on `FUNCIONAL_TWIN_IA_CORE.md` (authoritative). | JPO signs off in-scope/out-of-scope list; no AGI/unbounded objectives in active sprint scope. | JPO + Documentation Agent |
+| **T7R.2** | W1-W2 | Contract lock for ingest outcomes and settings branches (`accepted`, `ignored_capture_disabled`, `unauthorized`). | Response taxonomy documented in `API_CONTRACTS`; UT added for all branches. | Implementer (gateway/orchestrator/memory) |
+| **T7R.3** | W3-W4 | Idempotent ingest hardening and evidence. | Replayed ingest does not duplicate events; IT evidence attached (`IT7.4`). | Implementer + QA |
+| **T7R.4** | W5-W6 | Procedural hint quality and graceful fallback hardening. | Procedural block appears only when enabled; fallback path keeps chat healthy (`IT7.5`, `IT7.6`). | Implementer + QA |
+| **T7R.5** | W7-W8 | Release readiness packet (demo run, QA evidence, risk log). | JPO receives one-page sign-off with FR pass/fail, open risks, and recommendation. | Documentation Agent + JPO |
+
+**Execution rule:** prioritize `T7V2.1` to `T7V2.4` first, then run `T7R.1` to `T7R.5` as productization gates (checklist: [T7R_PRODUCTIZATION_GATES.md](T7R_PRODUCTIZATION_GATES.md)).
+
+**Reference:** [FUNCIONAL_TWIN_IA_CORE.md](FUNCIONAL_TWIN_IA_CORE.md) is the authoritative source for Twin IA 2-month expectations, scope, and quality gates. [FUNCIONAL_TWIN_IA.md](FUNCIONAL_TWIN_IA.md) remains a brainstorm/reference archive.
+
+---
+
+### 3.10 Twin IA local model baseline (JPO -> Developer)
+
+Objetivo: dejar una base técnica reproducible para elegir y operar el **mejor modelo open <10B** en local (RTX 4060 8GB) y en equipo con **64GB RAM**.
+
+| ID | US | Sem | Descripción | Criterio de aceptación | UT | IT | Paralelo |
+|----|-----|-----|-------------|------------------------|----|----|----------|
+| **LM3.1** | Twin Ops | 2 | Crear script/runbook PowerShell para perfilado de hardware (CPU, RAM total/libre, GPU, VRAM, `nvidia-smi`). | Script/documento ejecutable; salida ejemplo en docs. | — | — | Sí |
+| **LM3.2** | Twin Ops | 2 | Definir matriz de modelos locales (`<10B`): primary/secondary/fallback para coding+reasoning (8GB VRAM y 64GB RAM escenarios). | Tabla con modelo, quant, VRAM estimada, velocidad esperada, uso recomendado. | — | — | Tras LM3.1 |
+| **LM3.3** | Twin Ops | 2 | Añadir comandos de benchmark local (Ollama) y regla de decisión (quality/speed gate) para seleccionar modelo Twin IA. | Comandos listos (`ollama pull/run`, prompts de prueba, métricas objetivo) y decisión documentada. | — | Sí (smoke local) | Tras LM3.2 |
+
+**Orden sugerido:** LM3.1 -> LM3.2 -> LM3.3; luego continuar con LE2.3/L2.1 si aplica.
+
+**Docs de referencia:** [llm-runtime/README.md](../llm-runtime/README.md), [LEARNING_AND_LORA.md](LEARNING_AND_LORA.md), [ARCHITECTURE.md](ARCHITECTURE.md), [NAMING_AND_BRANDING.md](NAMING_AND_BRANDING.md).
+
+---
+
+### 3.11 Twin IA Core implementation backlog (from authoritative core decisions)
+
+Goal: convert `FUNCIONAL_TWIN_IA_CORE.md` design decisions into executable implementation tasks across modules.
+
+| ID | Story | Module | Description | Acceptance criteria | UT | IT | Priority |
+|----|-------|--------|-------------|---------------------|----|----|----------|
+| **TCI.1** | FR-2 | personal-agent / api-gateway | **Capture allowlist enforcement:** only approved metadata fields are sent/accepted for ingest. | Payload with non-allowlisted fields is rejected or stripped; persisted documents contain only approved fields. | Yes | Yes (`IT7.7`) | High |
+| **TCI.2** | FR-2 | personal-agent / memory-engine | **Secret sanitizer:** redact token-like patterns before persistence. | Known secret patterns are redacted; raw sensitive strings never persisted in `work_events`. | Yes (`UT7.1`) | — | High |
+| **TCI.3** | FR-1 | api-gateway / orchestrator | **Deterministic ingest taxonomy:** stable status branches (`accepted`, `ignored_capture_disabled`, `unauthorized`). | Same branch always returns the same status key and machine-readable payload shape. | Yes | Yes (`IT7.1`,`IT7.2`,`IT7.3`) | High |
+| **TCI.4** | FR-1 | memory-engine | **Idempotent ingest hardening:** enforce `idempotency_key` and `client_event_id` dedupe. | Replayed batches do not create duplicate events or duplicate learning effects. | Yes | Yes (`IT7.4`) | High |
+| **TCI.5** | FR-3 | memory-engine / orchestrator | **Deterministic procedural aggregation:** same ordered events -> same aggregate output. | Aggregation output is deterministic and versioned; evidence threshold gate prevents noisy rank updates. | Yes (`UT7.3`) | Yes (`IT7.9`) | High |
+| **TCI.6** | FR-3 | orchestrator | **Procedural injection and fallback:** inject block only when enabled + data available; fallback keeps chat healthy. | Procedural block appears only in valid path; on twin failure, chat returns without server error. | Yes | Yes (`IT7.5`,`IT7.6`,`IT7.11`) | High |
+| **TCI.7** | FR-3 | learning-engine / memory-engine | **Reward scoring service:** bounded score `[-1,+1]`, versioned formula id. **ARQ (2026-04-24):** implement and freeze **`twin_reward_v1`** for this cycle; defer richer multi-term blend to **`twin_reward_v2`** when training consumes it. | Reward output always within bounds; formula id is persisted for auditability; v1 semantics frozen (no in-place re-score of stored events). | Yes (`UT7.2`) | — | Medium |
+| **TCI.8** | FR-1 + UX | frontend | **UI state mapping:** one-to-one mapping from backend status to UI state key. | No ambiguous status rendering; each backend key has exactly one frontend state. | Yes (`UT7.4`) | — | High |
+| **TCI.9** | FR-2 + UX | frontend | **Twin settings UX states:** clear ON/OFF capture controls with immediate feedback. | Operator can toggle capture and understand impact instantly; ignored branch message shown when OFF. | Yes | Yes (`IT7.10`) | High |
+| **TCI.10** | FR-4 | docs / api contracts | **Contract and docs sync:** update API_CONTRACTS + QA plan + onboarding with final status/reward/schema design. | Docs are synchronized and traceable to TCI tasks; no contract drift. | — | — | High |
+
+**Execution order:** `TCI.1` -> `TCI.3` -> `TCI.4` -> `TCI.2` -> `TCI.5` -> `TCI.6` -> `TCI.8` -> `TCI.9` -> `TCI.7` -> `TCI.10`.
+
+**Reference source:** [FUNCIONAL_TWIN_IA_CORE.md](FUNCIONAL_TWIN_IA_CORE.md) sections 9-13 and [QA_AND_TEST_PLAN.md](QA_AND_TEST_PLAN.md) section 13.
+
+**Twin product bar (ARQ 2026-04-24):** Maximize **trust and clarity** over speculative scoring: consent + deterministic ingest + procedural quality first; reward is an **audit hook** and future training signal, not a demo headline. Follow [ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) §8 for Implementer priorities.
+
+---
+
 ## 4. Integración y pruebas
 
 Tareas que **no son de un solo módulo**: validan flujos entre servicios y deben ejecutarse cuando los módulos implicados estén listos.

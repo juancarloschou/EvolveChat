@@ -20,6 +20,11 @@ class EpisodicStore:
         self._client = AsyncIOMotorClient(self._uri)
         self._db = self._client[self._db_name]
 
+    @property
+    def database(self):
+        """Mongo database handle (for TwinStore and other collections)."""
+        return self._db
+
     async def close(self):
         if self._client:
             self._client.close()

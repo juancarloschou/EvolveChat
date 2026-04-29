@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings
 
 from episodic.store import EpisodicStore
 from identity.store import IdentityStore
+from twin.store import TwinStore
 
 
 class Settings(BaseSettings):
@@ -45,12 +46,32 @@ class FeedbackRequest(BaseModel):
     user_id: str | None = None
 
 
+class WorkEventItem(BaseModel):
+    type: str
+    source: str = "unknown"
+    payload: dict = Field(default_factory=dict)
+    ts: str | None = None
+    client_event_id: str | None = None
+
+
+class WorkEventsBatchRequest(BaseModel):
+    user_id: str = "default"
+    events: list[WorkEventItem] = Field(default_factory=list)
+    idempotency_key: str | None = None
+
+
+class TwinSettingsBody(BaseModel):
+    user_id: str = "default"
+    capture_enabled: bool = True
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = Settings()
     app.state.settings = s
     app.state.store = EpisodicStore(s.mongodb_uri, s.db_name)
     await app.state.store.connect()
+    app.state.twin_store = TwinStore(app.state.store.database)
     app.state.identity_store = IdentityStore(s.identity_db_uri)
     await app.state.identity_store.connect()
     yield
@@ -151,3 +172,57 @@ async def get_identity():
         return IdentityResponse(**data)
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Identity store unavailable: {e!s}") from e
+
+
+# --- Epic 7: Personal cognitive twin (work events, settings, procedural hints) ---
+
+
+@app.post("/twin/work-events/batch")
+async def twin_work_events_batch(body: WorkEventsBatchRequest):
+    """Ingest batched work events from orchestrator (US7.1)."""
+    twin: TwinStore = app.state.twin_store
+    events_payload = [e.model_dump(exclude_none=True) for e in body.events]
+    result = await twin.append_work_events_batch(
+        body.user_id,
+        events_payload,
+        body.idempotency_key,
+    )
+    if result.get("inserted", 0) > 0:
+        await twin.refresh_procedural_hint(body.user_id)
+    return result
+
+
+@app.get("/admin/work-events")
+async def admin_work_events(user_id: str = "default", limit: int = 100):
+    """Admin: recent work events for timeline (US7.1)."""
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=400, detail="limit must be 1..500")
+    twin: TwinStore = app.state.twin_store
+    return await twin.list_work_events(user_id, limit)
+
+
+@app.get("/twin/settings")
+async def twin_get_settings(user_id: str = "default"):
+    twin: TwinStore = app.state.twin_store
+    return await twin.get_settings(user_id)
+
+
+@app.put("/twin/settings")
+async def twin_put_settings(body: TwinSettingsBody):
+    twin: TwinStore = app.state.twin_store
+    return await twin.put_settings(body.user_id, body.capture_enabled)
+
+
+@app.get("/twin/procedural")
+async def twin_get_procedural(user_id: str = "default"):
+    twin: TwinStore = app.state.twin_store
+    hint = await twin.get_procedural_hint(user_id)
+    if not hint:
+        return {"user_id": user_id, "summary": "", "stats": {}, "updated_at": None}
+    return hint
+
+
+@app.post("/twin/procedural/refresh")
+async def twin_refresh_procedural(user_id: str = "default"):
+    twin: TwinStore = app.state.twin_store
+    return await twin.refresh_procedural_hint(user_id)

@@ -11,18 +11,19 @@
 
 **Single source of truth for task status:** [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1. When status changes, §1 is updated **first** (by JPO). QA keeps PROJECT_STATUS_REPORT and this file aligned with §1.
 
-**Fecha:** 7 February 2026  
-**Avance (JPO review):** **IT1.1–IT1.3** ✅ Done (2026-02-07; QA run — all 9 ITs passed). LE2.1, D2.1, DX.1–DX.3, D2.2 ✅ Done. No batch assigned. Roadmap: [ROADMAP_DEMO.md](ROADMAP_DEMO.md). (Previous: Applied ARQ’s three directives (single source §1, test reporting RUN_TESTS_FOR_QA, risks pointer in PROJECT_STATUS_REPORT §5). Test results: orchestrator 14 passed, memory-engine 6 passed, learning-engine 3 passed; **frontend / api-gateway** — no tests yet (not execution failure; **Implementer** assigned to add UT); **IT1.x** — blocked (connection refused localhost:8080; stack not up). **ARQ** addressing IT1 blocker. When IT1.1–IT1.3 pass with stack up, **JPO marks them Done** in §1 (RUN_TESTS_FOR_QA). **Implementer** assigned: **LE2.1**. IT2.1–IT2.4 ✅ Done (JPO eval). Run IT1.1–IT1.3 assigned per ARQ. Roadmap: [ROADMAP_DEMO.md](ROADMAP_DEMO.md).  
+**Fecha:** 24 April 2026 (última sincronización mensajería Twin)  
+**Avance:** PMV **IT1.x + IT2.x** ✅. **Twin IA:** **TCI.1–TCI.9** ✅ en código; **gate abierto:** **IT7** (stack + `it7_twin_v2.py`), **TCI.10**, **T7R** — ver §2.0, [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1, [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md) §1.1. **LM3.1–LM3.3** ✅. Roadmap: [ROADMAP_DEMO.md](ROADMAP_DEMO.md).  
+
 **Roles:** Implementer, Architect, Documentation Agent (Doc/QA), JPO.
 
 **Tareas actuales por rol (resumen):**
 
 | Rol | Sección | Tareas actuales |
 |-----|---------|-----------------|
-| **Implementer** | §2.1 | **DX.1 Option C** ✅ Done (JPO eval — feedback permanente inline). **Ningún batch asignado.** LE2.3 ✅ Done. LoRA (L2.1, F2.3, M2.1) en pausa. Ver IMPLEMENTER_ASSIGNMENTS §1, §2. |
-| **Architect** | §2.2 | Sin tarea asignada ahora. Opcional: mantener ARCHITECT_TO_JPO_MESSAGE al día. LoRA flow en ARCHITECTURE cuando se reanude L2.1. Ver ROADMAP_DEMO §3.3. |
-| **Documentation Agent (QA)** | §2.3 | Mantener PROJECT_STATUS_REPORT y este doc alineados con §1; checklist §2.3. |
-| **JPO** | §2.4 | **LE2.3** ✅ Done (7 Feb). **LoRA en pausa:** L2.1, F2.3, M2.1 no asignados hasta validar demo. Ver ROADMAP_DEMO. |
+| **Implementer** | §2.1 | **TCI.1–TCI.9** ✅ en código (UT/module tests en repo). **Siguiente:** cerrar **TCI.10** (última revisión contrato/docs si Doc/JPO marcan gap); cualquier consumidor futuro de `work_events` en learning-engine debe usar `training.twin_work_events` (cohorte por `reward_formula_id`, ARQ §8). **LoRA** en pausa hasta sign-off Twin. Ver [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1. |
+| **Architect** | §2.2 | Sin bloqueo. Opcional tras sign-off Twin: revisar `ARCHITECTURE.md` Epic 7 / twin flow si el JPO lo pide. |
+| **Documentation Agent (QA)** | §2.3 | **Prioridad:** ejecutar suite **IT7** (`deployment/tests/it7_twin_v2.py`, stack + `GATEWAY_URL`) y reflejar pass/fail en [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md) + alinear §1. Checklist §2.3. |
+| **JPO** | §2.4 | **Confirmar** tabla Twin en [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1 (marcar evidencia IT7 cuando QA la aporte); **TCI.10** + paquete **T7R.5**; luego reanudar orden opcional LoRA si aplica. |
 
 El detalle completo, prompts copy-paste y referencias están en cada §2.x más abajo. El Implementer tiene además [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1 (estado) y §3 (prompts por batch).
 
@@ -40,11 +41,33 @@ El detalle completo, prompts copy-paste y referencias están en cada §2.x más 
 
 ## 2. Tareas por rol
 
+### 2.0 Mensajería copy-paste — Twin IA (2026-04-24)
+
+Usar en chat interno, PR o correo cuando haga falta alinear al equipo tras ARQ §8 y la entrega TCI en código.
+
+**Para JPO**
+
+> Twin IA: en `IMPLEMENTER_ASSIGNMENTS.md` §1 la tabla **Twin IA Core** ya refleja **TCI.1–TCI.9** como Done con rutas de evidencia UT/módulo; **TCI.10** sigue In progress hasta tu paquete de sign-off FR-1..FR-4. Necesito que **QA** ejecute `deployment/tests/it7_twin_v2.py` con el stack y documente pass/fail para cerrar el gate IT7. Después: **T7R** ([T7R_PRODUCTIZATION_GATES.md](T7R_PRODUCTIZATION_GATES.md)) y decisión sobre reanudar LoRA.
+
+**Para Documentation Agent / QA**
+
+> Por favor ejecuta **IT7.1–IT7.11** según `deployment/tests/README.md` (variables `GATEWAY_URL`, etc.) y actualiza `PROJECT_STATUS_REPORT.md` §1–§2 y `IMPLEMENTER_ASSIGNMENTS.md` §1 con el resultado. Revisa `QA_AND_TEST_PLAN.md` §13 frente al código. Motor en memory-engine: `pip install -r memory-engine/requirements.txt` antes de pytest local.
+
+**Para Implementer**
+
+> Seguir [ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) §8: no cambiar semántica de `twin_reward_v1`. Si añades un batch que lea `work_events` desde Mongo o export JSONL, filtra/agrupa por `reward_formula_id` usando `learning-engine/training/twin_work_events.py`. Cierre **TCI.10**: solo si Doc/JPO señalan desalineación en `API_CONTRACTS.md` / `MEMORY_MODEL.md`.
+
+**Para Architect (ARQ)**
+
+> Sin nueva pregunta abierta: §6.2 contestada. Opcional: tras sign-off Twin, un pase de coherencia `ARCHITECTURE.md` § Epic 7 si el JPO lo solicita.
+
+---
+
 ### 2.1 Implementer
 
-**Estado (tras evaluación JPO 2026-02-07):** LE2.1, D2.1, **DX.1**, **DX.1 Option C**, **DX.2**, **D2.2**, **DX.3**, **LE2.3** ✅ Done. **Batch asignado:** **Ninguno.** DX.1 Option C ✅ Done. **Pista LoRA (L2.1, F2.3, M2.1) en pausa.** Ver [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1, §2 (mensaje JPO “assign DX.1 Option C”) y §3 (prompt copy-paste).
+**Estado (2026-04-24):** LE2.1, D2.1, **DX.1–DX.3**, **LE2.3**, **LM3.1–LM3.3** ✅ Done. **Twin IA Core:** **TCI.1–TCI.9** implementados en repo (ver §1 [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md)); **pendiente** cierre **TCI.10**, evidencia **IT7** con stack, checklist **T7R**. ARQ §8 y §6.2 contestada: [ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) §8, [TEAM_CONTEXT_FOR_COORDINATION.md](TEAM_CONTEXT_FOR_COORDINATION.md) §6.2–§6.3.
 
-**Regla de coordinación:** No iniciar L2.1, F2.3 ni M2.1 hasta que el JPO asigne.
+**Regla de coordinación (team mode):** Si una tarea está **ready** y sin bloqueos, el equipo puede autoasignarla desde backlog sin esperar asignación explícita del JPO. Escalar al JPO cuando haya conflicto de prioridad, cambio de alcance o bloqueo.
 
 **Prompts copy-paste:** Ver [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §3 cuando JPO asigne el siguiente batch.
 
@@ -82,7 +105,7 @@ El detalle completo, prompts copy-paste y referencias están en cada §2.x más 
 **Mensajes cortos (copy-paste):**
 
 - **Para JPO:** "Estado y recomendaciones en docs/ARCHITECT_TO_JPO_MESSAGE.md: verificar O2.3 en código y marcar Done en §1; siguientes batches IT1.x (run/mark Done), O2.4, LE2.1, IT2.x."
-- **Para Implementer:** "Revisa docs/ARCHITECT_INDICACIONES_IMPLEMENTER.md §5: O2.3 ya está implementado, no requiere cambios de código; esperar asignación del JPO (IT1.x, O2.4, LE2.1, IT2.x)."
+- **Para Implementer:** "Twin IA: [ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) **§8** (reward `twin_reward_v1`, cohortes `reward_formula_id`). **TCI.1–TCI.9** en código — siguiente: gaps de **TCI.10** si Doc/JPO los marcan; consumidores batch → `training/twin_work_events.py`. Histórico O2.3: §5."
 
 ---
 
@@ -140,16 +163,27 @@ Next tasks: (1) Read PROJECT_STATUS_REPORT and IMPLEMENTER_ASSIGNMENTS §1 for c
 
 ### 2.4 JPO
 
-**Tareas actuales:** **IT1.1–IT1.3** ✅ Marcados Done (7 Feb 2026; QA run — 9 ITs passed). **D2.2**, **DX.3** ✅ Done. Batch DX.1–DX.3 cerrado. **Siguiente batch asignado:** **LE2.3** (opcional — script LoRA). Avance por tareas opcionales por orden de importancia. Revisar PROJECT_STATUS_REPORT y CALENDAR_2_WEEKS_DEMO.
+**Tareas actuales:** PMV demo core ✅. **Prioridad inmediata (2026-04-24):** cerrar **Twin IA Core** — evidencia **IT7** (`deployment/tests/it7_twin_v2.py`), **TCI.10** (sign-off FR + docs), paquete **T7R** — ver §2.0 y [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1. **LM3.1–LM3.3** ✅ ya entregados.
 
-**Tareas opcionales — orden de importancia (JPO asigna en este orden):**
+**Nota planificación:** El orden histórico **T7V2.1 → T7V2.4** luego **LM3** quedó en gran parte cubierto por la ola **TCI** en código; usa la tabla siguiente como referencia de alcance; la fuente de verdad de estado Twin está en **§1** de IMPLEMENTER_ASSIGNMENTS.
+
+**Execution order (referencia `FUNCIONAL_TWIN_IA_CORE.md`):** producto Twin = consentimiento + ingest determinista + calidad procedural antes de pulir reward; ARQ §8.
+
+**Tareas opcionales / siguientes — orden de importancia (JPO asigna en este orden):**
 
 | Orden | Task | Módulo | Descripción | Dependencias |
 |-------|------|--------|-------------|--------------|
-| 1 | **LE2.3** | learning-engine | LoRA training script (optional) | — (base del flujo LoRA) |
-| 2 | **L2.1** | llm-runtime | LoRA adapter load/list/rollback | Después de LE2.3 si se usa LoRA |
-| 3 | **F2.3** | frontend | LoRA version + rollback UI | Usa L2.1 (API) |
-| 4 | **M2.1** | memory-engine | Vector store (Qdrant/FAISS), optional | Independiente; RAG |
+| 1 | **T7V2.1** | frontend + docs | Consent/onboarding copy with clear capture ON/OFF semantics. | — |
+| 2 | **T7V2.2** | orchestrator + gateway + tests | Deterministic ingest statuses + tests (`accepted`, `ignored_capture_disabled`, `unauthorized`). | T7V2.1 |
+| 3 | **T7V2.3** | orchestrator + docs | Procedural hints message standard aligned with branding/ethics. | T7V2.2 |
+| 4 | **T7V2.4** | docs/demo | Twin flow demo script messages with expected outputs. | T7V2.3 |
+| 5 | **LM3.1** | deployment/scripts/docs | PowerShell hardware profiling runbook/script (CPU, RAM, GPU, VRAM, `nvidia-smi`). | T7V2.4 |
+| 6 | **LM3.2** | llm-runtime/docs | Local model matrix `<10B` for 8GB VRAM and 64GB RAM scenarios. | LM3.1 |
+| 7 | **LM3.3** | deployment/docs | Ollama benchmark commands + model decision gate (quality/speed). | LM3.2 |
+| 8 | **LE2.3** | learning-engine | LoRA training script (optional) | After Twin + LM3 baseline is accepted |
+| 9 | **L2.1** | llm-runtime | LoRA adapter load/list/rollback | After LE2.3 if LoRA remains in scope |
+| 10 | **F2.3** | frontend | LoRA version + rollback UI | Uses L2.1 API |
+| 11 | **M2.1** | memory-engine | Vector store (Qdrant/FAISS), optional | Independent; RAG |
 
 **Prioridad de batches ya cerrados (referencia):**
 
@@ -165,7 +199,7 @@ Next tasks: (1) Read PROJECT_STATUS_REPORT and IMPLEMENTER_ASSIGNMENTS §1 for c
 | 7 | **DX.1** | ✅ Done (acknowledgment tras 👎). | — |
 | 8 | **DX.2** | ✅ Done (JPO eval 2026-02-07). Panel evolución en admin. | — |
 
-**Cómo asignar:** Decir explícitamente al Implementer el siguiente batch por IMPLEMENTER_ASSIGNMENTS o este doc. **Asignación actual:** **LE2.3** (opcional; 2026-02-07). Tras LE2.3, siguiente en orden opcional: L2.1 → F2.3 → M2.1.
+**Cómo asignar:** Decir explícitamente al Implementer el siguiente batch por IMPLEMENTER_ASSIGNMENTS o este doc. **Asignación actual:** cierre **TCI.10** + **IT7** + **T7R**; después opcionales LoRA: **LE2.3** → **L2.1** → **F2.3** → **M2.1** si siguen en alcance.
 
 - **Evaluar** entregas cuando el Implementer reporte (ej. README deployment/tests); actualizar [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1.
 - **IT1.x:** Cuando alguien ejecute los tests con el stack arriba y pasen, marcar IT1.1, IT1.2, IT1.3 ✅ Done en §1.

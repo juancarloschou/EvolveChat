@@ -27,6 +27,8 @@ This document records **naming preferences**, **code-name options** for promotio
 
 **Optional positioning line:** e.g. "EvolveChat — the chat that learns from your feedback."
 
+**Personal twin / shadow (internal program name):** For narratives aimed at builders (e.g. "trains on how *you* work"), use language such as **personal cognitive twin**, **shadow context**, or **operator-local patterns** — always alongside **human control**, **no AGI claims**, and the public product name **EvolveChat**. Do not use theological or literal "life" framing in official product copy.
+
 ---
 
 ## 3. Repo and Technical References

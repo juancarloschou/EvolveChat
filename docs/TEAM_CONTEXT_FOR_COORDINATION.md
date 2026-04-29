@@ -8,6 +8,22 @@ This document describes **who does what** in the project and how to **coordinate
 
 ---
 
+## 0. Team execution mode (self-pick when ready)
+
+Default team policy:
+
+- If a task is already defined in backlog and is **ready** (dependencies met, clear acceptance, no blocker), any role can **take it directly** without waiting for explicit JPO assignment.
+- Roles can also propose/create a new task in backlog docs when needed (scope-preserving), then execute it if still ready and unblocked.
+
+Minimum coordination rules:
+
+1. Update tracking status to **in progress** in the relevant docs (`IMPLEMENTER_ASSIGNMENTS`, `TEAM_TASKS_CURRENT`, and/or `PROJECT_STATUS_REPORT` flow).
+2. Respect architecture boundaries and module ownership.
+3. If there is a priority conflict, shared-file collision, or scope change, stop and escalate to JPO.
+4. On completion, publish evidence: tests, contract/doc updates, and residual risks.
+
+---
+
 ## 1. Team Roles (Summary)
 
 | Role | Primary responsibility | Coordinates with |
@@ -93,12 +109,39 @@ The Documentation Agent **proposes** tests and validation criteria; it does not 
 ## 5. How to Use This Document
 
 - **When onboarding** a new agent or human: give them this file + the doc for their role (JPO_PROJECT_RATIONALE / IMPLEMENTER_ASSIGNMENTS + AGENT_TASKS / DOCUMENTATION_AGENT_ROLE / ARCHITECT_ROLE).
-- **When coordinating:** JPO assigns → Implementer implements; Documentation Agent proposes tests and docs → JPO prioritises tests → Implementer implements tests. **Prioritising and assigning tests:** use **QA_AND_TEST_PLAN.md** together with **BACKLOG_DEMO_2_WEEKS** and **IMPLEMENTER_ASSIGNMENTS**; IMPLEMENTER_ASSIGNMENTS and BACKLOG_DEMO_2_WEEKS are the source of assigned work. Keep using QA_AND_TEST_PLAN with BACKLOG_DEMO_2_WEEKS and IMPLEMENTER_ASSIGNMENTS for test prioritisation and assignment.
+- **When coordinating:** In team execution mode, a role can self-pick any ready, unblocked task. JPO still governs priorities and resolves conflicts. Documentation Agent proposes tests/docs → JPO prioritises when needed → Implementer executes. **Prioritising and assigning tests:** use **QA_AND_TEST_PLAN.md** together with **BACKLOG_DEMO_2_WEEKS** and **IMPLEMENTER_ASSIGNMENTS**.
 - **When in doubt:** Single source of truth for architecture and backlog is `docs/`; see [docs/README.md](README.md).
 
 ---
 
-## 6. References
+## 6. Copy-paste coordination — Twin IA (memory-engine tests + reward model)
+
+Use these when aligning **QA**, **Implementer**, **JPO**, and **Architect (ARQ)** after Twin core work (TCI.*, `FUNCIONAL_TWIN_IA_CORE.md` §9–13).
+
+### 6.1 Message to JPO — local test environment (`motor`) and IT7 stack
+
+> **JPO — Twin IA / QA coordination**  
+> The memory-engine unit tests require Python deps from `memory-engine/requirements.txt` (including **Motor** for MongoDB). If anyone runs `pytest` without installing that file in their venv, collection fails with `ModuleNotFoundError: motor`. **Action:** ensure QA / Implementer run `pip install -r memory-engine/requirements.txt` before module pytest; CI should install the same file for the memory-engine job.  
+> **Stack IT7.7–IT7.11** still need a live `docker-compose` run plus `deployment/tests/it7_twin_v2.py` with `GATEWAY_URL` (see `deployment/tests/README.md`). Please schedule a short “stack up” window or assign QA to record pass/fail for JPO sign-off.
+
+### 6.2 Message to Architect (ARQ) — reward model semantics (TCI.7) — **answered**
+
+> **Architect (ARQ) — Twin IA reward scoring**  
+> Implementer added a **bounded, deterministic** per-event `reward_score` in `[-1, +1]` with a version id `twin_reward_v1` (audit hook). The formula is intentionally **minimal** (outcome + retry proxy) to meet TCI.7 without claiming a full RL policy. **Ask:** Do you want a richer, still-bounded formula (documented terms aligned with `FUNCIONAL_TWIN_IA_CORE.md` §10), or keep v1 for the demo window and defer? Please reply with scope/versioning guidance so API_CONTRACTS and MEMORY_MODEL stay aligned.
+
+**Architect response (2026-04-24):** **Keep `twin_reward_v1` for the demo window.** Defer the richer weighted blend to **`twin_reward_v2`** when the learning-engine path actually consumes separate normalized terms. **Versioning:** new id for any formula change; never re-score persisted events under a new interpretation. **Docs updated:** `BACKLOG.md` (Epic 7), `BACKLOG_DEMO_2_WEEKS.md` §3.11, `FUNCIONAL_TWIN_IA_CORE.md` §10.2, `API_CONTRACTS.md`, `MEMORY_MODEL.md`. **Implementer:** full indicaciones and product bar in **[ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) §8**.
+
+### 6.3 Status — Twin TCI delivery → JPO / QA (2026-04-24)
+
+**From Implementer (code state):** **TCI.1–TCI.9** are implemented (allowlist + sanitizer, deterministic ingest + idempotency, procedural path + reward `twin_reward_v1` with `reward_formula_id`, admin UI mapping + capture UX, learning-engine cohort helpers `training/twin_work_events.py`). Module/unit tests exist; **stack integration** is tracked as **IT7** in `deployment/tests/it7_twin_v2.py`.
+
+**Ask — QA / Documentation Agent:** Run IT7 with `docker-compose` + documented env; record pass/fail in `PROJECT_STATUS_REPORT.md` and align `IMPLEMENTER_ASSIGNMENTS.md` §1 (JPO can then mark IT7 Done).
+
+**Ask — JPO:** Close **TCI.10** (FR sign-off packet) and **T7R.5** per [T7R_PRODUCTIZATION_GATES.md](T7R_PRODUCTIZATION_GATES.md). Copy-paste messages for all roles: [TEAM_TASKS_CURRENT.md](TEAM_TASKS_CURRENT.md) §2.0.
+
+---
+
+## 7. References
 
 - [AGENT_ROLES_AND_ONBOARDING.md](AGENT_ROLES_AND_ONBOARDING.md) — How to assign roles and what info to give each (Implementer, JPO, Architect, Documentation Agent).
 - [ARCHITECT_ROLE.md](ARCHITECT_ROLE.md) — Architect identity, responsibilities, first tasks.

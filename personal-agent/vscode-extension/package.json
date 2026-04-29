@@ -1,0 +1,49 @@
+{
+  "name": "evolvechat-shadow",
+  "displayName": "EvolveChat Shadow (twin events)",
+  "description": "Sends minimal work signals (save, git branch) to EvolveChat POST /v1/twin/events for personal cognitive twin (Epic 7).",
+  "version": "0.1.0",
+  "publisher": "evolvechat-local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "EvolveChat Shadow",
+      "properties": {
+        "evolvechatShadow.apiBase": {
+          "type": "string",
+          "default": "http://localhost:5000",
+          "description": "API Gateway base URL (no trailing slash)."
+        },
+        "evolvechatShadow.userId": {
+          "type": "string",
+          "default": "default",
+          "description": "Operator user_id for twin scope (must match chat user_id if using procedural hints)."
+        },
+        "evolvechatShadow.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional X-Twin-Api-Key when TWIN_INGEST_API_KEY is set on orchestrator."
+        },
+        "evolvechatShadow.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send events when true. Respect server-side capture_enabled as well."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

@@ -109,6 +109,91 @@ export interface LearningErrorItem {
   ts: string | null
 }
 
+export interface WorkEventItem {
+  type: string
+  source: string
+  ts: string | null
+  payload: Record<string, unknown>
+  /** Audit hook for Twin reward (versioned); snake_case from API. */
+  rewardFormulaId: string | null
+  rewardScore: number | null
+}
+
+export interface TwinSettings {
+  userId: string
+  captureEnabled: boolean
+}
+
+export type TwinIngestUiStateKey =
+  | 'ingest_accepted'
+  | 'ingest_ignored_capture_disabled'
+  | 'ingest_unauthorized'
+  | 'ingest_idempotent'
+  | 'ingest_unknown'
+
+export function mapTwinIngestStatusToUiState(
+  statusCode: string | null | undefined,
+): TwinIngestUiStateKey {
+  const code = String(statusCode ?? '').trim().toLowerCase()
+  if (code === 'accepted') return 'ingest_accepted'
+  if (code === 'ignored_capture_disabled' || code === 'capture_disabled') {
+    return 'ingest_ignored_capture_disabled'
+  }
+  if (code === 'unauthorized') return 'ingest_unauthorized'
+  if (code === 'idempotent') return 'ingest_idempotent'
+  return 'ingest_unknown'
+}
+
+export async function fetchWorkEvents(apiBase: string, userId = 'default', limit = 100): Promise<WorkEventItem[]> {
+  const url = `${apiBase}/v1/admin/work-events?user_id=${encodeURIComponent(userId)}&limit=${limit}`.replace(/([^:]\/)\/+/g, '$1')
+  const res = await fetch(url)
+  if (!res.ok) throw new Error('Failed to fetch work events')
+  const data = await res.json()
+  return (Array.isArray(data) ? data : []).map((e: Record<string, unknown>) => {
+    const rawFormula = e.rewardFormulaId ?? e.reward_formula_id
+    const rawScore = e.rewardScore ?? e.reward_score
+    let rewardScore: number | null = null
+    if (rawScore != null && rawScore !== '') {
+      const n = Number(rawScore)
+      rewardScore = Number.isFinite(n) ? n : null
+    }
+    return {
+      type: String(e.type ?? ''),
+      source: String(e.source ?? ''),
+      ts: e.ts != null ? String(e.ts) : null,
+      payload: (e.payload && typeof e.payload === 'object' ? (e.payload as Record<string, unknown>) : {}) ?? {},
+      rewardFormulaId: rawFormula != null && String(rawFormula).trim() !== '' ? String(rawFormula) : null,
+      rewardScore,
+    }
+  })
+}
+
+export async function fetchTwinSettings(apiBase: string, userId = 'default'): Promise<TwinSettings> {
+  const url = `${apiBase}/v1/admin/twin-settings?user_id=${encodeURIComponent(userId)}`.replace(/([^:]\/)\/+/g, '$1')
+  const res = await fetch(url)
+  if (!res.ok) throw new Error('Failed to fetch twin settings')
+  const data = await res.json()
+  return {
+    userId: String(data.userId ?? data.user_id ?? userId),
+    captureEnabled: Boolean(data.captureEnabled ?? data.capture_enabled ?? true),
+  }
+}
+
+export async function putTwinSettings(apiBase: string, userId: string, captureEnabled: boolean): Promise<TwinSettings> {
+  const url = `${apiBase}/v1/admin/twin-settings`.replace(/([^:]\/)\/+/g, '$1')
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: userId, capture_enabled: captureEnabled }),
+  })
+  if (!res.ok) throw new Error('Failed to update twin settings')
+  const data = await res.json()
+  return {
+    userId: String(data.userId ?? data.user_id ?? userId),
+    captureEnabled: Boolean(data.captureEnabled ?? data.capture_enabled ?? captureEnabled),
+  }
+}
+
 export async function fetchLearningErrors(apiBase: string, limit = 100): Promise<LearningErrorItem[]> {
   const url = `${apiBase}/v1/admin/learning-errors?limit=${limit}`.replace(/([^:]\/)\/+/g, '$1')
   const res = await fetch(url)

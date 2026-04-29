@@ -86,6 +86,7 @@ services:
       LLM_BASE_URL: http://llm-runtime:8080
       MEMORY_ENGINE_URL: http://memory-engine:5001
       LEARNING_ENGINE_URL: http://learning-engine:5002
+      TWIN_INGEST_API_KEY: ""
     depends_on:
       - llm-runtime
       - memory-engine
@@ -102,6 +103,7 @@ services:
       MemoryEngine__BaseUrl: http://memory-engine:5001
       LearningEngine__BaseUrl: http://learning-engine:5002
     depends_on:
+      - memory-engine
       - orchestrator
 
   frontend:

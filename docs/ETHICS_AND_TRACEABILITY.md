@@ -20,9 +20,15 @@ The following are **non-negotiable** and must not be weakened by training or pro
 
 ## 2. Product Positioning (No AGI Claims)
 
-- The product (**God IA**; see [NAMING_AND_BRANDING.md](NAMING_AND_BRANDING.md)) is an **evolutive chatbot** with learning, memory, identity, and functional emotions.
+- The product (**EvolveChat**; see [NAMING_AND_BRANDING.md](NAMING_AND_BRANDING.md)) is an **evolutive chatbot** with learning, memory, identity, and functional emotions. Optional **personal twin** positioning (e.g. “learns how you work”) is **metaphorical**: it refers to pattern summaries from explicit tooling signals, not consciousness or a soul.
 - It is **not** presented as general intelligence (AGI) or as possessing consciousness or “real” emotions.
 - Marketing, README, and external communication must reflect this positioning.
+
+### 2.1 Personal observation (Epic 7)
+
+- **No covert surveillance:** Any capture must be **obvious** (installed extension, documented agent), **opt-out capable** (`capture_enabled`), and **data-minimised** (metadata and paths, not passwords or full file contents by default).
+- **Operator control:** Work events and procedural hints are subject to the same traceability principles as chat; operators can disable ingest and request deletion procedures as documented in deployment runbooks when added.
+- **Learning from behaviour:** Aggregates used for prompt context are **descriptive**; weight updates (LoRA) must use **curated** examples and eval gates ([LEARNING_AND_LORA.md](LEARNING_AND_LORA.md)), not raw unbounded telemetry.
 
 ---
 
@@ -35,6 +41,7 @@ The following are **non-negotiable** and must not be weakened by training or pro
 | **Input** | Validate and sanitise inputs at API Gateway and Orchestrator; rate limiting and abuse detection where applicable. |
 | **Output** | Optional safety filter in LLM Runtime; Orchestrator can post-filter or block harmful outputs. |
 | **Learning** | Do not create training examples from feedback that contradicts the ethical principles; error classifier should not reinforce harmful or manipulative patterns. |
+| **Twin / observation** | Do not log secrets, tokens, or full message bodies from unrelated apps; reject ingest when `capture_enabled` is false; document all signal sources in ARCHITECTURE / MEMORY_MODEL. |
 | **Identity** | Identity and values stored and versioned; changes are auditable (see Traceability below). |
 
 ### 3.2 Operational Guardrails

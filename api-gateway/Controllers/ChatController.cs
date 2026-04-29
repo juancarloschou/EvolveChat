@@ -28,7 +28,7 @@ public class ChatController : ControllerBase
         try
         {
             var response = await _orchestrator.ChatAsync(
-                new ChatRequestDto(request.Message, sessionId),
+                new ChatRequestDto(request.Message, sessionId, request.UserId),
                 cancellationToken);
             return Ok(response);
         }

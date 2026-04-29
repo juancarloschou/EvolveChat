@@ -18,6 +18,10 @@
 [Memory & Learning]       ← memory-engine + learning-engine
     ↓
 [Model Evolution Pipeline]  ← learning-engine + llm-runtime
+
+[Personal agent / IDE extension]  ← personal-agent (optional, Epic 7)
+    ↓  POST /v1/twin/events (batched work signals)
+[API Gateway] → [Orchestrator] → [Memory Engine]  (work_events + procedural hints)
 ```
 
 **Auth:** Not required for the demo (no auth or single API key). The Auth & Identity Service in the diagram is for future production.
@@ -33,7 +37,7 @@ Inside **Orchestrator** + **Learning Engine**:
         ↓
 [Belief System]        → Belief store, confidence, contradiction resolution
         ↓
-[Memory System]        → Episodic (turns) | Semantic (beliefs) | Identity (self-model) | Vector (RAG)
+[Memory System]        → Episodic (turns) | Semantic (beliefs) | Identity (self-model) | Vector (RAG) | **Procedural (work patterns, Epic 7)**
         ↓
 [Learning Engine]      → Error classification, training examples, prompt rules, optional LoRA
         ↓
@@ -61,16 +65,20 @@ Inside **Orchestrator** + **Learning Engine**:
 | Vector Store           | memory-engine/   | Qdrant / FAISS |
 | Learning / LoRA        | learning-engine/ | Python, PyTorch, PEFT |
 | Deployment             | deployment/      | Docker, K8s, Azure |
+| Personal twin ingest   | personal-agent/ (VS Code ext + docs) | TypeScript (extension); events → Gateway |
+| Work events & procedural hints | memory-engine/ (MongoDB) | `work_events`, `procedural_hints`, `twin_settings` |
 
 ## 4. Data Flow (Simplified)
 
 1. **User** → Frontend (chat message + optional feedback).
 2. **Frontend** → API Gateway (auth, rate limit).
-3. **API Gateway** → Orchestrator (request + user/session id).
-4. **Orchestrator** → Memory Engine (retrieve episodic + semantic + **identity at request time**); build system prompt (identity + fixed values) + history + user message.
+3. **API Gateway** → Orchestrator (request + user/session id + optional **user_id** for twin context).
+4. **Orchestrator** → Memory Engine (retrieve episodic + semantic + **identity at request time** + optional **procedural hint** when twin capture is enabled); build system prompt (identity + fixed values + procedural block) + history + user message.
 5. **Orchestrator** → LLM Runtime (prompt + context); LLM returns response; optional **post-filter** on output (blocklist/regex for harmful phrases).
 6. **Orchestrator** → Memory Engine (store turn); → Frontend (response).
 7. **Feedback** → Orchestrator → Learning Engine (log error, generate example); optionally trigger LoRA/prompt update. For automatic learning from 👎, **LE2.1** (rule/example generation from feedback) must be implemented, or rules can be added manually for the demo.
+
+8. **Personal twin (Epic 7):** Local agent or IDE extension → **POST /v1/twin/events** (Gateway) → Orchestrator (optional **X-Twin-Api-Key** if `TWIN_INGEST_API_KEY` is set) → Memory **POST /twin/work-events/batch** → Mongo `work_events`; **procedural_hints** refreshed from aggregates; chat path loads **GET /twin/procedural** when `capture_enabled` is true and appends a short “observed work patterns” block to the system prompt (graceful skip on failure).
 
 **Implementation note:** Identity is loaded **per request** from Memory Engine (GET /identity) so that identity changes (e.g. DB update) are reflected without redeploy. Post-filter is a lightweight safety layer (e.g. blocklist); see orchestrator README.
 
@@ -139,7 +147,8 @@ The demo at http://localhost:3000 is designed to show **learning from error** in
 - **Stateless**: API Gateway and Orchestrator; scale horizontally.
 - **State**: Only in Memory Engine and LLM runtime (model + adapters).
 - **Failure**: Retries with backoff to LLM and Memory; circuit breaker if needed.
-- **Graceful degradation**: If Memory is down, chat can proceed without history for that request; if GET /identity fails, Orchestrator uses a default identity; if Learning Engine GET /rules fails or is unavailable, Orchestrator uses an empty list of prompt rules so the user still gets a response.
+- **Graceful degradation**: If Memory is down, chat can proceed without history for that request; if GET /identity fails, Orchestrator uses a default identity; if Learning Engine GET /rules fails or is unavailable, Orchestrator uses an empty list of prompt rules so the user still gets a response. If twin/procedural or twin/settings calls fail, chat proceeds **without** procedural context.
+- **Twin ingest idempotency:** Memory Engine accepts optional `idempotency_key` on batched work events and optional `client_event_id` per event to reduce duplicates (extension retries). **Offline buffer (optional):** local agent may use SQLite or Redis Streams before POSTing to Gateway; not required for Phase A.
 - **Secrets**: Environment or vault; never in repo.
 
 ## 6. Demo simplifications (2-week PMV)
@@ -184,6 +193,23 @@ To align with a **future** design where the orchestrator is a **decision engine*
 - **Agents:** Current PMV is one orchestrator + one LLM. A future step could introduce **specialized agents** (thinking vs action vs domain) coordinated by the orchestrator. Not required for the 2-week demo.
 
 This vision is **not** implemented in the current backlog; it is documented here so the architecture can evolve without breaking the demo-first approach.
+
+---
+
+## 9. Epic 7 — Personal cognitive twin (observation path)
+
+**Goal:** Capture **structured work signals** (IDE save, branch metadata, etc.) for a **single operator**, aggregate **procedural hints** (how work tends to be done), and inject hints into chat **without** changing base model weights.
+
+| Piece | Responsibility |
+|-------|----------------|
+| **personal-agent** | VS Code/Cursor extension (or future .NET daemon) emits JSON batches to `POST /v1/twin/events`. |
+| **API Gateway** | Proxies twin ingest to Orchestrator; exposes admin **GET /v1/admin/work-events**, **GET/PUT /v1/admin/twin-settings** to Memory Engine. |
+| **Orchestrator** | Optional API key check (`TWIN_INGEST_API_KEY` / `X-Twin-Api-Key`); respects **capture_enabled**; forwards batches to Memory; on **POST /chat** loads procedural summary when enabled. |
+| **Memory Engine** | Persists `work_events`, `twin_settings`, `procedural_hints`, `twin_idempotency`; **POST /twin/procedural/refresh** recomputes aggregates. |
+
+**Privacy:** `capture_enabled` defaults true for local demo; operator disables capture via admin UI → ingest returns `ignored: true` with `status_code: ignored_capture_disabled`. Do not send secrets or full file contents in payloads; extension sends paths and metadata only.
+
+**Non-goals (Phase A–B):** multi-machine sync, browser full-page capture, unsupervised LoRA from raw events (use curated training pipeline — Epic 3 / LE2.3).
 
 ---
 

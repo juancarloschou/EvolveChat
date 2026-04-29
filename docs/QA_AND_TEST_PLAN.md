@@ -335,3 +335,143 @@ Proposed **checks** (to implement as tests or manual checks, coordinated with JP
 - [ETHICS_AND_TRACEABILITY.md](ETHICS_AND_TRACEABILITY.md) — Ethical principles and guardrails.
 - [DOCUMENTATION_AGENT_ROLE.md](DOCUMENTATION_AGENT_ROLE.md) — QA as secondary mission.
 - [TEAM_CONTEXT_FOR_COORDINATION.md](TEAM_CONTEXT_FOR_COORDINATION.md) — Team roles and coordination.
+
+---
+
+## 12. QA pack — Twin IA v2 objective (Epic 7)
+
+This section operationalizes quality for the new Twin IA objective described in Epic 7 and in `BACKLOG_DEMO_2_WEEKS` (`T7V2.1` to `T7V2.4`). After those tasks, run productization gates **T7R.1–T7R.5** using [T7R_PRODUCTIZATION_GATES.md](T7R_PRODUCTIZATION_GATES.md).
+
+### 12.1 Scope and quality goal
+
+- Validate that Twin IA ingest and procedural hints are reliable, understandable, and ethically compliant.
+- Ensure deterministic operator-facing messages for ingest outcomes and consent/capture states.
+- Ensure chat augmentation from procedural hints is visible when enabled and absent when disabled.
+
+### 12.2 Traceability (Twin IA v2)
+
+| Twin task | Story | QA focus | Test type |
+|-----------|-------|----------|-----------|
+| `T7V2.1` | `US7.3` | Consent/onboarding copy clarity; capture toggle semantics | UT + manual UX check |
+| `T7V2.2` | `US7.1` + `US7.3` | Ingest outcome messages (`accepted`, `ignored_capture_disabled`, `unauthorized`, `idempotent`) stable and machine-readable | UT + IT |
+| `T7V2.3` | `US7.2` | Procedural block wording and conditional injection in chat | UT + IT |
+| `T7V2.4` | `US7.4` | Demo script reproducibility and expected outcomes | Manual E2E |
+
+### 12.3 Required UT coverage
+
+| Module | Twin IA UT cases | Trace |
+|--------|-------------------|-------|
+| `api-gateway` | `/v1/twin/events` proxy result mapping preserves status payload shape and status code family | `# US7.1`, `# T7V2.2` |
+| `orchestrator` | API key handling (`TWIN_INGEST_API_KEY`), capture-enabled branch, procedural fetch graceful fallback | `# US7.2`, `# US7.3` |
+| `memory-engine` | Idempotent batch ingest (`idempotency_key`, `client_event_id`), settings read/write, procedural refresh contract | `# US7.1`, `# US7.3` |
+| `frontend` | Admin capture copy states, deterministic ingest notifications, procedural block visibility style | `# T7V2.1`, `# T7V2.3` |
+
+### 12.4 Integration tests for Twin IA
+
+| ID | Flow | Pass criteria |
+|----|------|----------------|
+| `IT7.1` | Ingest accepted | POST `/v1/twin/events` with valid payload and capture enabled returns accepted status and machine-readable fields. |
+| `IT7.2` | Capture disabled branch | With capture disabled, ingest returns deterministic ignored status (`ignored_capture_disabled`) and does not persist new events. |
+| `IT7.3` | Unauthorized branch | With API key configured and missing/wrong header, ingest returns unauthorized status and deterministic operator message key. |
+| `IT7.4` | Idempotent ingest | Same `Idempotency-Key` or repeated `client_event_id` does not duplicate stored events. |
+| `IT7.5` | Procedural hint injection | With capture enabled and existing procedural hints, chat includes the procedural block; with capture disabled, block is absent. |
+| `IT7.6` | Graceful degradation | If procedural endpoint fails, chat still returns response without procedural block and without server error. |
+
+### 12.5 Functional checklist (Twin IA v2)
+
+| Step | Action | Expected result |
+|------|--------|-----------------|
+| 1 | Open admin twin settings | Consent copy clearly states what is captured and what is not. |
+| 2 | Set capture ON and send ingest batch | User/admin sees deterministic accepted acknowledgment. |
+| 3 | Send same batch again with same idempotency key | No duplicate ingest side effects; response remains coherent. |
+| 4 | Ask chat question requiring procedural context | "Observed work patterns" block appears with approved wording. |
+| 5 | Set capture OFF and send ingest batch | Deterministic ignored acknowledgment (`ignored_capture_disabled`). |
+| 6 | Ask same chat question | Response still works; procedural block not injected. |
+| 7 | If API key is required, send ingest without key | Deterministic unauthorized acknowledgment and machine-readable error shape. |
+
+### 12.6 Message and ethics quality gate (must pass)
+
+- Product-facing copy uses `EvolveChat` naming (no theological naming in official text).
+- No AGI/consciousness claims in onboarding, ingest acknowledgments, or procedural block text.
+- Copy explicitly preserves human control (capture toggle and operator agency).
+- Ingest messages are deterministic and suitable for UI state mapping (not free-form only).
+
+### 12.7 Exit criteria for JPO sign-off (Twin IA v2)
+
+- `T7V2.1` to `T7V2.3` have UT evidence and at least `IT7.1` to `IT7.6` pass.
+- `T7V2.4` demo script runs end-to-end once with pass/fail record.
+- Traceability updated in this file and linked to current assignment status in `IMPLEMENTER_ASSIGNMENTS`.
+- Any copy or behaviour changes reflected in `DEMO_SCRIPT_MESSAGES`, `API_CONTRACTS`, and `ETHICS_AND_TRACEABILITY` where applicable.
+
+### 12.8 Current implementation evidence (DEV progress)
+
+- `orchestrator/tests/test_identity_and_values_prompt.py` includes Twin UT checks for:
+  - deterministic ingest statuses (`ignored_capture_disabled`, `idempotent`, `accepted`, `unauthorized` on 401)
+  - procedural block wording (`Observed work patterns ... operator-controlled`)
+- `api-gateway/EvolveChat.ApiGateway.Tests/Controllers/TwinControllerTests.cs` validates `/v1/twin/events` proxy mapping:
+  - status payload passthrough (`accepted`)
+  - unauthorized payload passthrough (`401` + `status_code=unauthorized`)
+  - header forwarding (`X-Twin-Api-Key`, `Idempotency-Key`)
+- `deployment/tests/it7_twin_v2.py` provides IT7.1–IT7.6, IT7.7–IT7.9, and IT7.10–IT7.11 integration checks (stack-based; IT7.9 also reads `GET {MEMORY_ENGINE}/twin/procedural`).
+- `frontend/src/AdminDashboardTwin.test.tsx` covers Twin admin onboarding copy, capture state helper, and `putTwinSettings` toggle (`T7V2.1`, `T7V2.3`).
+
+---
+
+## 13. QA addendum — Twin IA Core algorithm and UX
+
+This addendum validates the design defined in `FUNCIONAL_TWIN_IA_CORE.md` sections on data capture, reward scoring, procedural ranking, and UX state mapping.
+
+### 13.1 Capture and privacy tests
+
+| ID | Check | Pass criteria |
+|----|-------|----------------|
+| `IT7.7` | Capture allowlist enforcement | Ingest payload includes only allowed metadata fields; blocked fields are rejected or stripped. |
+| `IT7.8` | Capture OFF hard block | With capture disabled, events are not persisted and response status is deterministic ignored branch. |
+| `UT7.1` | Secret pattern sanitizer | Known secret patterns (token-like strings) are redacted before persistence. |
+
+### 13.2 Reward model and learning determinism tests
+
+| ID | Check | Pass criteria |
+|----|-------|----------------|
+| `UT7.2` | Reward bounds | Reward scoring always stays in `[-1, +1]` and persists **`reward_formula_id`** (demo cycle: **`twin_reward_v1`** per Architect 2026-04-24; see `ARCHITECT_INDICACIONES_IMPLEMENTER.md` §8). |
+| `UT7.3` | Deterministic aggregation | Same ordered event input generates same procedural aggregate output. |
+| `IT7.9` | Evidence threshold gating | Procedural hint rank changes only when minimum evidence threshold is met. |
+
+### 13.3 UX mapping and fallback tests
+
+| ID | Check | Pass criteria |
+|----|-------|----------------|
+| `UT7.4` | Backend-to-UI mapping | Each ingest/backend status maps to exactly one UI state key. |
+| `IT7.10` | Procedural block visibility | Procedural block appears only in enabled + data-available path. |
+| `IT7.11` | Graceful fallback UX | If procedural service fails, chat still responds and UI shows non-blocking fallback state. |
+
+### 13.4 Manual UX checklist (Twin IA settings/admin)
+
+| Step | Action | Pass criteria |
+|------|--------|----------------|
+| 1 | Open Twin settings | Capture state is visible at first glance (ON/OFF). |
+| 2 | Toggle capture OFF | UI immediately reflects disabled state and explains consequence. |
+| 3 | Trigger ingest attempt while OFF | UI shows deterministic ignored message, not generic error text. |
+| 4 | Re-enable capture and ingest | UI shows deterministic accepted state with timestamp/summary if available. |
+| 5 | Ask chat with procedural context | Procedural hint block is concise, readable, and clearly labeled as observed pattern. |
+
+### 13.5 Exit criteria extension (Twin IA core)
+
+- `IT7.7` to `IT7.11` pass.
+- `UT7.1` to `UT7.4` pass.
+- Manual UX checklist passes without critical confusion points.
+- JPO sign-off includes algorithm version reference and open-risk list.
+
+### 13.6 Implementation evidence (DEV)
+
+- `memory-engine/tests/test_twin_core.py`
+  - `UT7.1` secret sanitizer + allowlist strip behavior
+  - `UT7.2` reward score bound checks (`[-1,+1]`)
+  - `UT7.3` deterministic procedural aggregation with evidence threshold
+- `orchestrator/tests/test_identity_and_values_prompt.py`
+  - deterministic ingest branches (`accepted`, `ignored_capture_disabled`, `unauthorized`, `idempotent`)
+  - procedural injection only in valid path and graceful fallback when twin services fail
+- `frontend/src/AdminDashboardTwin.test.tsx`
+  - `UT7.4` backend-to-UI ingest state mapping key coverage
+- `deployment/tests/it7_twin_v2.py`
+  - includes `IT7.7`, `IT7.8`, `IT7.9` (evidence threshold vs procedural lines), `IT7.10`, `IT7.11` scenarios for stack execution

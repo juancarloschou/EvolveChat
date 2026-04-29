@@ -19,6 +19,16 @@ Central place for project documentation. **Design is complete for the PMV:** arc
 | **[DEMO_PATH.md](DEMO_PATH.md)** | **Pragmatic demo path: phased steps + copy-paste Cursor prompts** |
 | [DESIGN_PRINCIPLES.md](DESIGN_PRINCIPLES.md) | Scalability, resilience, security, ethics (one-pager) |
 
+## Practical manuals (operator-ready)
+
+| Document | Purpose |
+|----------|---------|
+| [MANUAL_USAGE.md](MANUAL_USAGE.md) | Day-to-day usage for chat, feedback, Twin controls, and troubleshooting |
+| [MANUAL_INSTALLATION_LOCAL.md](MANUAL_INSTALLATION_LOCAL.md) | Local installation and execution guide for developers/operators |
+| [MANUAL_ARCHITECTURE.md](MANUAL_ARCHITECTURE.md) | Concise architecture manual (modules, flows, responsibilities, gates) |
+| [MANUAL_DEMO_VALUE.md](MANUAL_DEMO_VALUE.md) | Demo manual to show observable improvement from usage |
+| [MANUAL_MARKETING.md](MANUAL_MARKETING.md) | Positioning, messaging, trust framing, and go-to-market basics |
+
 ## JPO: Rationale, objectives, and progress
 
 | Document | Purpose |

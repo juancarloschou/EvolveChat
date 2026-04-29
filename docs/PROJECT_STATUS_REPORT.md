@@ -2,9 +2,49 @@
 
 **Single project status document** (informe único). Status, estimates, scope, blockers, next steps.  
 **Source of truth for task status:** [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1.  
-**Last updated:** 2026-02-07. **Planning:** [PLANNING_MARKETING_AND_QA.md](PLANNING_MARKETING_AND_QA.md).
+**Last updated:** 2026-04-24. **Planning:** [PLANNING_MARKETING_AND_QA.md](PLANNING_MARKETING_AND_QA.md).
 
 **Redirects:** [JPO_PROJECT_STATUS_REPORT.md](JPO_PROJECT_STATUS_REPORT.md) and [PROJECT_STATUS_SUMMARY.md](PROJECT_STATUS_SUMMARY.md) point to this file.
+
+---
+
+## 0. QA directive adopted (Twin IA Core execution)
+
+QA message to JPO is now operationalized with these sources:
+
+- `docs/FUNCIONAL_TWIN_IA_CORE.md` (authoritative scope and FR-1..FR-4)
+- `docs/BACKLOG_DEMO_2_WEEKS.md` §3.11 (`TCI.1` to `TCI.10`)
+- `docs/QA_AND_TEST_PLAN.md` §13 (Twin IA core QA addendum)
+
+### 0.1 Mandatory JPO execution rules
+
+- Create delivery batches from `TCI.1` to `TCI.10` respecting backlog execution order.
+- Assign module owners per batch (`personal-agent`, `api-gateway`, `orchestrator`, `memory-engine`, `frontend`, `docs`).
+- Enforce release gates per batch: **contract**, **functional**, **QA**, **ethics/copy**, **demo**.
+- Require evidence per batch: UT/IT results, pass/fail notes, and open-risk log.
+- Reject out-of-scope requests: AGI-style expansion, unrestricted telemetry, ungated continuous fine-tuning.
+
+### 0.2 Weekly plan template (required output from JPO)
+
+| Week | Batch scope | Owner(s) | Deadline | Status |
+|------|-------------|----------|----------|--------|
+| W1 | `TCI.1` `TCI.3` `TCI.4` | personal-agent + gateway + orchestrator + memory-engine | YYYY-MM-DD | ☐ Not started / 🔄 In progress / ✅ Done / ⛔ Blocked |
+| W2 | `TCI.2` `TCI.5` `TCI.6` | personal-agent + memory-engine + orchestrator | YYYY-MM-DD | ☐ / 🔄 / ✅ / ⛔ |
+| W3 | `TCI.8` `TCI.9` | frontend + gateway/orchestrator | YYYY-MM-DD | ☐ / 🔄 / ✅ / ⛔ |
+| W4 | `TCI.7` `TCI.10` + release packet | learning-engine + docs + JPO/QA | YYYY-MM-DD | ☐ / 🔄 / ✅ / ⛔ |
+
+### 0.3 Final sign-off packet (JPO Ready)
+
+The closing packet must include:
+
+- FR-1..FR-4 pass/fail verdict with evidence links.
+- `IT7` / `UT7` evidence summary from `QA_AND_TEST_PLAN` §13.
+- Batch-level pass/fail notes and unresolved risk list (owner + next action).
+- Demo run evidence and release recommendation.
+
+### 0.4 Architect — Twin IA reward scoring (2026-04-24)
+
+**TCI.7:** **`twin_reward_v1`** (minimal bounded score + persisted `reward_formula_id`) is **locked for the Twin Core demo cycle**; richer multi-term blend deferred to **`twin_reward_v2`** with new id and contract updates when learning-engine consumes those terms. **Implementer** priorities and versioning rules: [ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) §8; backlog: [BACKLOG.md](BACKLOG.md) Epic 7, [BACKLOG_DEMO_2_WEEKS.md](BACKLOG_DEMO_2_WEEKS.md) §3.11.
 
 ---
 
@@ -19,14 +59,14 @@
 
 ### 1.1 Next actions by role
 
-**Progress:** ~81% tasks Done (30/37). PMV scope **7/7 blocks** (integration tests IT1.x + IT2.x ✅). **Demo:** Ready — see [deployment/README.md](../deployment/README.md) ("Demo in one command") and [GETTING_STARTED.md](GETTING_STARTED.md) §5. **Next:** LE2.3 assigned (optional); order: LE2.3 → L2.1 → F2.3 → M2.1.
+**Progress:** PMV **7/7** (IT1.x + IT2.x ✅). **Twin IA Core:** **TCI.1–TCI.9** in codebase (2026-04-24); **open gate:** IT7 stack evidence (`deployment/tests/it7_twin_v2.py`), **TCI.10** sign-off, **T7R** packet — [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1, [TEAM_TASKS_CURRENT.md](TEAM_TASKS_CURRENT.md) §2.0. **Demo:** [deployment/README.md](../deployment/README.md). **LoRA track** (L2.1, F2.3, M2.1): JPO-gated after Twin sign-off.
 
 | Role | Next action |
 |------|-------------|
-| **Implementer** | **LE2.3** assigned (optional). Implement LoRA training script in learning-engine; report when done. Next in order: L2.1, F2.3, M2.1 when JPO assigns. [IMPLEMENTER_ASSIGNMENTS](IMPLEMENTER_ASSIGNMENTS.md) §1–§2, §3 "Implement LE2.3". |
-| **JPO** | IT1.1–IT1.3 marked Done per QA report. LE2.3 assigned; optional order in [TEAM_TASKS_CURRENT.md](TEAM_TASKS_CURRENT.md) §2.4. |
-| **QA / Doc** | Keep PROJECT_STATUS_REPORT and TEAM_TASKS_CURRENT aligned with IMPLEMENTER_ASSIGNMENTS §1. **Demo validation (JPO-assigned):** Procedure in [QA_AND_TEST_PLAN.md](QA_AND_TEST_PLAN.md) §6.9; run at http://localhost:3000 per [DEMO_SCRIPT_MESSAGES.md](DEMO_SCRIPT_MESSAGES.md); report pass/fail per step to JPO. |
-| **Architect** | Optional: ARCHITECT_TO_JPO_MESSAGE. |
+| **Implementer** | **TCI.10** only if Doc/JPO flag gaps. Any batch reader of twin `work_events` → `learning-engine/training/twin_work_events.py` (cohort by `reward_formula_id`, ARQ §8). |
+| **JPO** | Confirm §1 Twin table after QA IT7 run; close **TCI.10** + **T7R.5**; then assign LoRA if in scope. |
+| **QA / Doc** | Run **IT7.1–IT7.11** with stack; update this file §1–§2 and **IMPLEMENTER_ASSIGNMENTS** §1. Demo §6.9 when JPO assigns. [QA_AND_TEST_PLAN.md](QA_AND_TEST_PLAN.md) §13. |
+| **Architect** | Twin reward question closed (TEAM_CONTEXT §6.2). Optional Epic 7 coherence pass after JPO sign-off. |
 
 **Avance:** Effort ~60–75%; PMV 6/7 blocks; tasks 27/37. Full table: [IMPLEMENTER_ASSIGNMENTS.md](IMPLEMENTER_ASSIGNMENTS.md) §1.  
 Estimación total hasta “demo complete”: ~5–8 días (§3). Hecho: Semana 1 (chat, gateway, orquestador, memoria, frontend, compose) ~2.5–3.5 d; O2.1, O2.2, G2.3+F2.2, LE2.2+O2.3 ~2.5–3.5 d → ~5–7 d. Pendiente: IT1.x, IT2.x, O2.4, D2.x, LE2.1 → ~2–3.5 d. **Conclusión: ~60–75% del esfuerzo estimado.**

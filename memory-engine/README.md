@@ -58,3 +58,14 @@ memory-engine/
 - [Memory model](../docs/MEMORY_MODEL.md)
 - [Identity, values, emotions](../docs/IDENTITY_VALUES_EMOTIONS.md)
 - [Architecture](../docs/ARCHITECTURE.md)
+
+## Local development and tests
+
+From `memory-engine/`:
+
+```bash
+pip install -r requirements.txt
+PYTHONPATH=. pytest -q
+```
+
+The service uses **Motor** (async MongoDB). If `pytest` fails with `ModuleNotFoundError: motor`, install dependencies from `requirements.txt` in the same environment you use to run tests (venv or global Python).

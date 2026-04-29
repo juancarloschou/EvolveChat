@@ -222,6 +222,51 @@ def test_chat_injects_curiosity_when_no_history() -> None:
     assert "Current emotional state" in captured_prompt[0]
 
 
+def test_chat_includes_procedural_block_when_memory_returns_hint() -> None:
+    """Epic 7: procedural summary from twin is appended to system prompt when enabled."""
+    from main import app
+
+    captured_prompt: list[str] = []
+
+    async def mock_get_identity() -> dict:
+        return {"name": "Bot", "mission": "Test", "tone": "", "personality_traits": [], "evolution_version": "v0.1"}
+
+    async def mock_get_last_turns(*args, **kwargs) -> list:
+        return []
+
+    async def mock_get_twin_settings(uid: str = "default") -> dict:
+        return {"user_id": uid, "capture_enabled": True}
+
+    async def mock_get_twin_procedural(uid: str = "default") -> dict | None:
+        return {"summary": "Observed: code_save frequent.", "stats": {"code_save": 5}}
+
+    async def mock_generate(prompt: str, **kwargs) -> str:
+        captured_prompt.append(prompt)
+        return "OK"
+
+    async def mock_append_turn(*args, **kwargs) -> None:
+        pass
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.memory.get_identity = AsyncMock(side_effect=mock_get_identity)
+        app.state.memory.get_last_turns = AsyncMock(side_effect=mock_get_last_turns)
+        app.state.memory.append_turn = AsyncMock(side_effect=mock_append_turn)
+        app.state.memory.get_twin_settings = AsyncMock(side_effect=mock_get_twin_settings)
+        app.state.memory.get_twin_procedural = AsyncMock(side_effect=mock_get_twin_procedural)
+        app.state.llm.generate = AsyncMock(side_effect=mock_generate)
+
+        r = client.post(
+            "/chat",
+            json={"message": "Hello", "session_id": "s-twin", "user_id": "default"},
+        )
+    assert r.status_code == 200
+    assert len(captured_prompt) == 1
+    assert "Observed work patterns" in captured_prompt[0]
+    assert "operator-controlled" in captured_prompt[0]
+    assert "code_save" in captured_prompt[0]
+
+
 def test_chat_injects_confidence_when_has_history() -> None:
     """Chat injects confidence state when there is conversation history (O2.4)."""
     from main import app
@@ -252,3 +297,165 @@ def test_chat_injects_confidence_when_has_history() -> None:
     assert r.status_code == 200
     assert "confidence" in captured_prompt[0]
     assert "Current emotional state" in captured_prompt[0]
+
+
+def test_twin_events_returns_ignored_capture_disabled_status_message() -> None:
+    """Twin ingest returns stable message when capture is disabled (T7V2.2 / US7.3 / T7R.2)."""
+    from main import app
+
+    async def mock_get_twin_settings(uid: str = "default") -> dict:
+        return {"user_id": uid, "capture_enabled": False}
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.memory.get_twin_settings = AsyncMock(side_effect=mock_get_twin_settings)
+        r = client.post(
+            "/twin/events",
+            json={
+                "user_id": "default",
+                "events": [{"type": "code_save", "source": "vscode", "payload": {}}],
+            },
+        )
+
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status_code"] == "ignored_capture_disabled"
+    assert "ignored" in body["status_message"].lower()
+    assert body["ignored"] is True
+
+
+def test_twin_events_returns_idempotent_status_message() -> None:
+    """Twin ingest returns stable idempotent message on deduplicated retries (T7V2.2)."""
+    from main import app
+
+    async def mock_get_twin_settings(uid: str = "default") -> dict:
+        return {"user_id": uid, "capture_enabled": True}
+
+    async def mock_post_batch(uid: str, events: list[dict], idempotency_key: str | None = None) -> dict:
+        return {"ok": True, "inserted": 0, "idempotent": True}
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.memory.get_twin_settings = AsyncMock(side_effect=mock_get_twin_settings)
+        app.state.memory.post_twin_work_events_batch = AsyncMock(side_effect=mock_post_batch)
+        r = client.post(
+            "/twin/events",
+            headers={"Idempotency-Key": "k-1"},
+            json={
+                "user_id": "default",
+                "events": [{"type": "code_save", "source": "vscode", "payload": {}}],
+            },
+        )
+
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status_code"] == "idempotent"
+    assert "already processed" in body["status_message"].lower()
+    assert body["idempotent"] is True
+
+
+def test_twin_events_accepted_branch_has_stable_machine_payload() -> None:
+    """TCI.3: accepted branch keeps deterministic status key + machine payload fields."""
+    from main import app
+
+    async def mock_get_twin_settings(uid: str = "default") -> dict:
+        return {"user_id": uid, "capture_enabled": True}
+
+    async def mock_post_batch(uid: str, events: list[dict], idempotency_key: str | None = None) -> dict:
+        return {"ok": True, "inserted": 1, "idempotent": False}
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.memory.get_twin_settings = AsyncMock(side_effect=mock_get_twin_settings)
+        app.state.memory.post_twin_work_events_batch = AsyncMock(side_effect=mock_post_batch)
+        r = client.post(
+            "/twin/events",
+            json={"user_id": "default", "events": [{"type": "code_save", "source": "vscode", "payload": {}}]},
+        )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status_code"] == "accepted"
+    assert isinstance(body.get("status_message"), str) and body["status_message"]
+    assert isinstance(body.get("received"), bool)
+    assert isinstance(body.get("inserted"), int)
+
+
+def test_twin_events_unauthorized_branch_has_stable_machine_payload() -> None:
+    """TCI.3: unauthorized branch returns deterministic 401 detail payload."""
+    from main import app
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.settings.twin_ingest_api_key = "expected-key"
+        r = client.post(
+            "/twin/events",
+            headers={"X-Twin-Api-Key": "wrong-key"},
+            json={"user_id": "default", "events": [{"type": "code_save", "source": "vscode", "payload": {}}]},
+        )
+        # restore default for test isolation
+        app.state.settings.twin_ingest_api_key = ""
+
+    assert r.status_code == 401
+    detail = r.json().get("detail", {})
+    assert detail.get("status_code") == "unauthorized"
+    assert isinstance(detail.get("status_message"), str) and detail["status_message"]
+    assert detail.get("reason") == "invalid_api_key"
+
+
+def test_chat_omits_procedural_block_when_capture_disabled() -> None:
+    """TCI.6: do not inject procedural hint block when capture is disabled."""
+    from main import app
+
+    captured_prompt: list[str] = []
+
+    async def mock_get_identity() -> dict:
+        return {"name": "Bot", "mission": "Test", "tone": "", "personality_traits": [], "evolution_version": "v0.1"}
+
+    async def mock_get_last_turns(*args, **kwargs) -> list:
+        return []
+
+    async def mock_get_twin_settings(uid: str = "default") -> dict:
+        return {"user_id": uid, "capture_enabled": False}
+
+    async def mock_generate(prompt: str, **kwargs) -> str:
+        captured_prompt.append(prompt)
+        return "OK"
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.memory.get_identity = AsyncMock(side_effect=mock_get_identity)
+        app.state.memory.get_last_turns = AsyncMock(side_effect=mock_get_last_turns)
+        app.state.memory.get_twin_settings = AsyncMock(side_effect=mock_get_twin_settings)
+        app.state.memory.get_twin_procedural = AsyncMock(return_value={"summary": "should not be used"})
+        app.state.memory.append_turn = AsyncMock(return_value=None)
+        app.state.llm.generate = AsyncMock(side_effect=mock_generate)
+        r = client.post("/chat", json={"message": "Hello", "session_id": "s1", "user_id": "default"})
+    assert r.status_code == 200
+    assert len(captured_prompt) == 1
+    assert "Observed work patterns" not in captured_prompt[0]
+
+
+def test_chat_graceful_fallback_when_twin_services_fail() -> None:
+    """TCI.6 / IT7.11: chat should still answer when twin settings/procedural calls fail."""
+    from main import app
+
+    async def mock_get_identity() -> dict:
+        return {"name": "Bot", "mission": "Test", "tone": "", "personality_traits": [], "evolution_version": "v0.1"}
+
+    async def mock_get_last_turns(*args, **kwargs) -> list:
+        return []
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("twin unavailable")
+
+    with TestClient(app) as client:
+        client.get("/health")
+        app.state.memory.get_identity = AsyncMock(side_effect=mock_get_identity)
+        app.state.memory.get_last_turns = AsyncMock(side_effect=mock_get_last_turns)
+        app.state.memory.get_twin_settings = AsyncMock(side_effect=boom)
+        app.state.memory.get_twin_procedural = AsyncMock(side_effect=boom)
+        app.state.memory.append_turn = AsyncMock(return_value=None)
+        app.state.llm.generate = AsyncMock(return_value="Fallback still works.")
+        r = client.post("/chat", json={"message": "Hello", "session_id": "s-fallback", "user_id": "default"})
+    assert r.status_code == 200
+    assert r.json().get("response")

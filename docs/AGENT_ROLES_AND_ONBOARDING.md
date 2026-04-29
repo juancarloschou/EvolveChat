@@ -17,6 +17,28 @@ In Cursor you **do not create separate agent instances**. You assign a **role** 
 - **One AI** per chat; its “role” is set by **your first message** and the **files you @ mention** (or the rules that apply by path).
 - **Rules** in `.cursor/rules/` apply automatically when you edit files in a given folder (e.g. `frontend/` → frontend conventions).
 - **Role = context**: for a given task, open a new chat and start with the prompt and context below for that role.
+- **Execution autonomy (team mode):** if a task is already in backlog and is **ready** (dependencies satisfied, acceptance clear, no blocker), roles can **self-pick** it without waiting for explicit JPO assignment.
+
+### 1.1 Ready task rule (self-pick without explicit JPO assignment)
+
+A task is considered **ready** when all are true:
+
+1. It exists in `docs/BACKLOG.md`, `docs/AGENT_TASKS.md`, or `docs/BACKLOG_DEMO_2_WEEKS.md`.
+2. Dependencies are satisfied (or explicitly optional).
+3. Acceptance criteria are clear.
+4. There is no blocker (missing service, missing credentials, unresolved architecture conflict).
+
+When a role self-picks a ready task:
+
+- Mark it as **in progress** in the tracking docs (`IMPLEMENTER_ASSIGNMENTS` / `TEAM_TASKS_CURRENT` / report as applicable).
+- Keep module boundaries and contracts.
+- Report completion with tests and docs updates.
+
+Escalate to JPO instead of self-picking when:
+
+- Task changes scope/objectives/priorities,
+- Two roles may collide on same files,
+- New dependency or risk appears.
 
 ---
 
@@ -167,8 +189,63 @@ When coordinating with **Architect**: also @ `docs/ARCHITECT_TO_JPO_MESSAGE.md`.
    - Implementer: follow `AGENT_TASKS` step by step; update APIs and add tests.  
    - JPO: use the checklist in `JPO_PROJECT_RATIONALE.md` and update BACKLOG/CRONOGRAMA if needed.  
    - Documentation Agent: use the tables in `DOCUMENTATION_AGENT_ROLE.md` and update the relevant docs.
+   - **Team mode:** if the task is ready and unblocked, you may self-pick it (per §1.1) and start immediately.
 
 You do **not** need to “create” new agents; you only need to start a chat with the right role and context.
+
+---
+
+## 4.1 AI Twin v2 — Quick Onboarding Prompt
+
+Use this when the goal is to advance **Epic 7 (personal cognitive twin)** with a clear next batch and message copy aligned across Implementer, JPO, and Documentation Agent.
+
+**Authoritative functional source:** `docs/FUNCIONAL_TWIN_IA_CORE.md`.  
+`docs/FUNCIONAL_TWIN_IA.md` is a preserved brainstorm/reference archive.
+
+**Copy-paste starter prompt (Implementer):**
+> You are the Implementer for EvolveChat. Implement the next AI Twin v2 task batch from BACKLOG_DEMO_2_WEEKS (Epic 7): onboarding copy, consent flow, and operator-facing messages. Keep changes in the correct modules only (frontend, api-gateway, orchestrator, memory-engine as needed). Update API_CONTRACTS and module docs if contracts change. Add UT/IT for the touched endpoints and UI states.
+
+**Context to @ mention (minimum):**
+- `PROJECT_INSTRUCTIONS.md`
+- `docs/BACKLOG.md`
+- `docs/BACKLOG_DEMO_2_WEEKS.md`
+- `docs/FUNCIONAL_TWIN_IA_CORE.md`
+- `docs/AGENT_TASKS.md`
+- `docs/API_CONTRACTS.md`
+- `docs/DEMO_SCRIPT_MESSAGES.md`
+- Module docs for files being edited (README + INSTRUCTIONS)
+
+**Expected outcome for this onboarding:**
+- A shared message set for capture consent, ingest acknowledgment, and procedural-hints visibility.
+- A backlog-linked task batch with acceptance criteria and test notes.
+- Contracts and docs aligned if any endpoint payload/response changed.
+
+### 4.1b AI Twin v2+ (2-month) — Team onboarding shortcut
+
+Use this when the team needs to execute Twin IA as a **productized 2-month delivery** (not just a demo patch).
+
+**Mandatory source of truth first:**
+- `docs/FUNCIONAL_TWIN_IA_CORE.md` (authoritative scope, goals, quality gates, explicit in/out of scope)
+- `docs/FUNCIONAL_TWIN_IA.md` (reference archive only: raw brainstorm, discarded ideas, long-form context)
+
+**Copy-paste starter prompt (JPO):**
+> You are the JPO for Twin IA v2+ in EvolveChat. Use FUNCIONAL_TWIN_IA_CORE as source of truth. Keep scope inside the 2-month window, prioritize T7V2.1-T7V2.4 and T7R.1-T7R.5, and reject out-of-scope AGI-like requests for this phase. Ask for evidence by gate: contract, functional, QA, ethics/copy, and demo.
+
+**Copy-paste starter prompt (Implementer):**
+> You are the Implementer for Twin IA v2+ in EvolveChat. Execute only in-scope work from FUNCIONAL_TWIN_IA_CORE and BACKLOG_DEMO_2_WEEKS (T7V2.*, T7R.*, TCI.*). Keep strict module boundaries. For every change, attach UT/IT evidence and preserve deterministic ingest outcomes plus graceful chat fallback.
+
+**Copy-paste starter prompt (Documentation Agent / QA):**
+> You are Documentation Agent and QA for Twin IA v2+ in EvolveChat. Validate against FUNCIONAL_TWIN_IA_CORE gates, keep QA_AND_TEST_PLAN traceability updated, and produce a JPO-ready pass/fail sign-off pack with open risks and next actions.
+
+**Minimum context to @ mention:**
+- `PROJECT_INSTRUCTIONS.md`
+- `docs/FUNCIONAL_TWIN_IA_CORE.md`
+- `docs/FUNCIONAL_TWIN_IA.md` (reference archive)
+- `docs/BACKLOG_DEMO_2_WEEKS.md`
+- `docs/QA_AND_TEST_PLAN.md`
+- `docs/API_CONTRACTS.md`
+- `docs/ETHICS_AND_TRACEABILITY.md`
+- `docs/NAMING_AND_BRANDING.md`
 
 ---
 

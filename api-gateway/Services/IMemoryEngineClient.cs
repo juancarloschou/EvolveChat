@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace EvolveChat.ApiGateway.Services;
 
 public interface IMemoryEngineClient
@@ -6,6 +8,9 @@ public interface IMemoryEngineClient
     Task<List<SessionListItemDto>> GetSessionsAsync(int limit = 50, CancellationToken cancellationToken = default);
     Task<MemoryHistoryDto> GetHistoryAsync(string sessionId, CancellationToken cancellationToken = default);
     Task<List<FeedbackErrorDto>> GetErrorsAsync(int limit = 100, CancellationToken cancellationToken = default);
+    Task<JsonDocument> GetWorkEventsAsync(string userId, int limit, CancellationToken cancellationToken = default);
+    Task<JsonDocument> GetTwinSettingsAsync(string userId, CancellationToken cancellationToken = default);
+    Task<JsonDocument> PutTwinSettingsAsync(string userId, bool captureEnabled, CancellationToken cancellationToken = default);
 }
 
 public record AdminStatsDto(

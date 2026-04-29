@@ -135,3 +135,30 @@ These tasks are in BACKLOG_DEMO_2_WEEKS §1.2 and §3.8. Implement in order: DX.
 - **Implementer:** No batch currently assigned. **LoRA track (L2.1, F2.3, M2.1) is on hold** — JPO decision (2026-02-07): priority is testing the demo (prompt tuning only) before introducing adapter load/rollback. Do not start L2.1, F2.3, or M2.1 until JPO assigns. When the demo is validated, JPO may assign L2.1 → F2.3 → M2.1. See IMPLEMENTER_ASSIGNMENTS §2 "JPO evaluation LE2.3 — LoRA paused for demo testing".
 
 — **Architect (EvolveChat)**
+
+---
+
+## 8. Twin IA — ARQ decisions and product bar (2026-04-24)
+
+**Context:** `TEAM_CONTEXT_FOR_COORDINATION.md` §6.2 asked whether to keep `twin_reward_v1` minimal or adopt the richer bounded formula from `FUNCIONAL_TWIN_IA_CORE.md` §10.2 for the demo window.
+
+### 8.1 Architectural decisions (locked for this cycle)
+
+| Topic | Decision |
+|-------|----------|
+| **Reward formula** | Keep **`twin_reward_v1`** as the **only** implemented formula until sign-off of Twin Core + a concrete learning-engine consumer that needs separate terms. |
+| **Richer blend (§10.2)** | **Defer** to **`twin_reward_v2`** (new id + docs + tests). Do not retrofit v1 to match the weighted example mid-cycle. |
+| **Versioning** | Persist `reward_formula_id` on every event. **Never** change the meaning of an existing id for rows already stored. New weights/inputs → new id + contract update. |
+| **Positioning** | Reward is an **audit / future-training** signal, not the main demo story. Lead with **consent, deterministic ingest, procedural quality**, and IT7 evidence. |
+
+### 8.2 Indicaciones — maximize Twin IA product quality
+
+1. **Execution order:** Follow `BACKLOG_DEMO_2_WEEKS.md` §3.11 order (`TCI.1` → … → `TCI.7` last before `TCI.10`). Do not rush reward polish ahead of idempotency, ingest taxonomy, and procedural determinism.
+2. **learning-engine (TCI.7):** When consuming work events for any offline or batch path, **filter or group by `reward_formula_id`** so mixed cohorts do not corrupt training assumptions. Until v2 exists, assume **`twin_reward_v1`** only.
+3. **memory-engine:** Keep `_score_reward` deterministic, bounded, and covered by `UT7.2` / twin tests. If you add fields to the payload that should affect score in v2, **do not** change v1 — document and schedule v2.
+4. **Admin / gateway:** If work events are shown in admin, exposing **`reward_formula_id`** (and optionally `reward_score`) improves transparency for operators and QA; keep compact.
+5. **TCI.10:** When closing the wave, ensure `API_CONTRACTS.md`, `MEMORY_MODEL.md`, and `FUNCIONAL_TWIN_IA_CORE.md` §10 stay aligned with the table above.
+
+**Verdict:** Current Implementer direction on minimal v1 is **approved**. Extend to v2 only with JPO scope approval and a clear consumer (e.g. LoRA example builder reading explicit feedback / stability terms separately).
+
+— **Architect (EvolveChat), 2026-04-24**

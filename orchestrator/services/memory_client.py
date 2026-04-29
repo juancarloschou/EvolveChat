@@ -66,6 +66,38 @@ class MemoryClient:
         r.raise_for_status()
         return r.json()
 
+    async def post_twin_work_events_batch(
+        self,
+        user_id: str,
+        events: list[dict],
+        idempotency_key: str | None = None,
+    ) -> dict:
+        """POST /twin/work-events/batch (Epic 7)."""
+        client = await self._get_client()
+        body: dict = {"user_id": user_id, "events": events}
+        if idempotency_key:
+            body["idempotency_key"] = idempotency_key
+        r = await client.post(f"{self._base}/twin/work-events/batch", json=body)
+        r.raise_for_status()
+        return r.json()
+
+    async def get_twin_settings(self, user_id: str = "default") -> dict:
+        client = await self._get_client()
+        r = await client.get(f"{self._base}/twin/settings", params={"user_id": user_id})
+        r.raise_for_status()
+        return r.json()
+
+    async def get_twin_procedural(self, user_id: str = "default") -> dict | None:
+        client = await self._get_client()
+        r = await client.get(f"{self._base}/twin/procedural", params={"user_id": user_id})
+        r.raise_for_status()
+        data = r.json()
+        summary = (data.get("summary") or "").strip()
+        stats = data.get("stats") or {}
+        if not summary and not stats:
+            return None
+        return data
+
     async def aclose(self):
         if self._client and not self._client.is_closed:
             await self._client.aclose()

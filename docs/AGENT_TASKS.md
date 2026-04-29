@@ -210,6 +210,47 @@ Covered under US2.3.
 
 ---
 
+## Epic 7 — Personal cognitive twin
+
+### US7.1 — Work event ingest (Phase A)
+
+| Step | Module | Task |
+|------|--------|------|
+| 1 | memory-engine | Mongo collections: `work_events`, `twin_settings`, `procedural_hints`, `twin_idempotency`; POST `/twin/work-events/batch`, GET `/admin/work-events`. |
+| 2 | orchestrator | POST `/twin/events` (optional API key), forward to Memory; respect `capture_enabled`. |
+| 3 | api-gateway | POST `/v1/twin/events` forward JSON body; GET `/v1/admin/work-events`. |
+| 4 | personal-agent | VS Code extension: on save, POST batch with `X-Twin-Api-Key` when env set. |
+
+**Acceptance**: Saving a file in VS Code creates visible rows in admin work-events timeline (same `user_id`).
+
+### US7.2 — Procedural hints in chat (Phase B)
+
+| Step | Module | Task |
+|------|--------|------|
+| 1 | memory-engine | After batch insert or POST `/twin/procedural/refresh`, recompute `procedural_hints` summary + stats. |
+| 2 | orchestrator | On chat, GET `/twin/settings` + `/twin/procedural`; append summary to system prompt when enabled. |
+| 3 | api-gateway | POST `/chat` accepts optional `user_id` for operator scope. |
+
+**Acceptance**: After enough events, chat system prompt includes “Observed work patterns…” block (admin can verify).
+
+### US7.3 — Consent and privacy UI
+
+| Step | Module | Task |
+|------|--------|------|
+| 1 | memory-engine | GET/PUT `/twin/settings` for `capture_enabled`. |
+| 2 | api-gateway | GET/PUT `/v1/admin/twin-settings` proxy to Memory. |
+| 3 | frontend | Admin: twin capture toggle + load/save settings. |
+
+**Acceptance**: Disabling capture stops new ingest (`ignored` response) and is visible after refresh.
+
+### US7.4 — Demo script
+
+| Step | Module | Task |
+|------|--------|------|
+| 1 | docs | Twin addendum: generate events → refresh procedural → ask chat → observe hint block. |
+
+---
+
 ## How Agents Should Use This
 
 1. **User says**: "Implement US1.1" (or "basic chat").

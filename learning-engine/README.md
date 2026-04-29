@@ -44,6 +44,17 @@ learning-engine/
 
 Rules are stored in memory by default (see `rules/store.py`). **Error memory (DX.3):** When a training example is added via POST /training-examples, an entry (problem_signature, mistake, correction, learned) is stored and exposed via GET /learning/errors. The api-gateway proxies this as GET /v1/admin/learning-errors; the admin UI shows "Error memory" in the Evolution section.
 
+## LE2.3 — LoRA export bundle (Phase C)
+
+Scripts in `training/`:
+
+| Script | Purpose |
+|--------|---------|
+| `python -m training.train_lora` | Pulls `GET /training-examples`, writes `adapters/train.jsonl`, optionally prepares `output_dir` with **manifest.json** + copy of JSONL for offline GPU training. Use `--dry-run` in CI. |
+| `python -m training.eval_gate` | Fails (exit 1) if `train.jsonl` has fewer than `--min-rows` lines before you promote a bundle. |
+
+**llm-runtime:** `GET /adapters` lists subfolders under `ADAPTERS_DIR` that contain `manifest.json`. Full Ollama+LoRA merge is operator-specific; the bundle format is stable for tooling.
+
 ## Backlog
 
 - **Epic 3:** US3.1 (feedback logging), US3.2 (training example), US3.3 (LoRA train), **US3.4 (prompt tuning) → LE2.2 ✅**

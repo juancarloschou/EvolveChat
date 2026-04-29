@@ -9,9 +9,11 @@
 ## 1. Task status table
 
 Status: ☐ Not started | 🔄 In progress | ✅ Done.  
-Last JPO update: 2026-02-07. **LE2.3** ✅ Done (2026-02-07; JPO eval). **IT1.1–IT1.3** ✅ Done (2026-02-07; QA run). **LE2.1** ✅ Done. **D2.1** ✅ Done. **DX.1** ✅ Done. **DX.2** ✅ Done. **D2.2** ✅ Done. **DX.3** ✅ Done (2026-02-07; JPO eval). **JPO updates this table** after each batch or session.
+Last table sync: **2026-04-24** (Implementer: code + UT evidence in repo; **JPO/QA** to confirm **IT7** stack run and mark final sign-off). Historical: **LE2.3** ✅ (2026-02-07); **IT1.1–IT1.3** ✅; **DX.1–DX.3** ✅. **JPO updates this table** after each batch or session.
 
-**Next batch (assigned by JPO):** **None.** **DX.1 Option C** ✅ Done (JPO eval — feedback permanente inline por mensaje). **LoRA track (L2.1, F2.3, M2.1)** remains on hold.
+**Next gate (assigned by JPO):** Close **TCI.10** (contract/docs alignment + FR-1..FR-4 sign-off packet), run **`deployment/tests/it7_twin_v2.py`** with full stack for **IT7.1–IT7.11** evidence, execute **T7R** checklist ([T7R_PRODUCTIZATION_GATES.md](T7R_PRODUCTIZATION_GATES.md)). Core implementation **TCI.1–TCI.9** is delivered in codebase (see Twin table evidence). Optional LoRA track remains JPO-gated after Twin sign-off.
+
+**Architect — Twin IA (2026-04-24):** Reward scoring decisions and Implementer priorities (consent, ingest, procedural quality before reward polish) are in **[ARCHITECT_INDICACIONES_IMPLEMENTER.md](ARCHITECT_INDICACIONES_IMPLEMENTER.md) §8**. Backlog alignment: `BACKLOG.md` Epic 7, `BACKLOG_DEMO_2_WEEKS.md` §3.11 (TCI.7 row), `API_CONTRACTS.md` / `MEMORY_MODEL.md` (versioning rule).
 
 ### Week 1
 
@@ -61,6 +63,27 @@ Last JPO update: 2026-02-07. **LE2.3** ✅ Done (2026-02-07; JPO eval). **IT1.1�
 | IT2.2 | [INT]         | Prompt tuning (rule in next prompt)     | ✅ Done (2026-02-06; JPO eval) |
 | IT2.3 | [INT]         | Admin (history, stats, errors)           | ✅ Done (2026-02-06; JPO eval) |
 | IT2.4 | [INT]         | Stack completo (docker-compose up)       | ✅ Done (2026-02-06; JPO eval) |
+| LM3.1 | deployment/scripts | HW profiling script (Windows PowerShell): `deployment/scripts/Profile-TwinHostHardware.ps1` | ✅ Done |
+| LM3.2 | llm-runtime/docs | Local model matrix `<10B`: `llm-runtime/docs/MODEL_MATRIX_LOCAL_UNDER_10B.md` | ✅ Done |
+| LM3.3 | deployment/docs | Ollama benchmark + decision gate: `deployment/docs/OLLAMA_BENCHMARK_GATE.md` | ✅ Done |
+
+### Twin IA Core (execution-ready backlog §3.11)
+
+| ID | Module owner(s) | Deadline | Status | Evidence (UT/IT + notes + risks) |
+|----|------------------|----------|--------|-----------------------------------|
+| TCI.1 | personal-agent + api-gateway | 2026-05-02 | ✅ Done (pending QA IT7) | Gateway `TwinController` strip; VS Code extension compat; **IT7.7** in `deployment/tests/it7_twin_v2.py` |
+| TCI.3 | api-gateway + orchestrator | 2026-05-02 | ✅ Done (pending QA IT7) | Deterministic `status_code` branches; **IT7.1–IT7.3**, **IT7.8** |
+| TCI.4 | memory-engine | 2026-05-02 | ✅ Done (pending QA IT7) | `client_event_id` + idempotency; **IT7.4** |
+| TCI.2 | personal-agent + memory-engine | 2026-05-09 | ✅ Done | `TwinStore` allowlist + `_SECRET_PATTERNS`; **UT7.1** `memory-engine/tests/test_twin_core.py` |
+| TCI.5 | memory-engine + orchestrator | 2026-05-09 | ✅ Done (pending QA IT7) | Deterministic procedural aggregate; **UT7.3**, **IT7.9** |
+| TCI.6 | orchestrator | 2026-05-09 | ✅ Done (pending QA IT7) | Injection + fallback; **IT7.5**, **IT7.6**, **IT7.11** |
+| TCI.8 | frontend | 2026-05-16 | ✅ Done | `mapTwinIngestStatusToUiState`; **UT7.4** `frontend/src/AdminDashboardTwin.test.tsx` |
+| TCI.9 | frontend + api-gateway | 2026-05-16 | ✅ Done (pending QA IT7) | Admin capture toggle + copy; **IT7.8** / **IT7.10** smokes |
+| TCI.7 | learning-engine + memory-engine | 2026-05-23 | ✅ Done | `twin_reward_v1` + `reward_formula_id` in `TwinStore`; cohort helpers `learning-engine/training/twin_work_events.py` + tests; **UT7.2** |
+| TCI.10 | docs + JPO + QA | 2026-05-23 | 🔄 In progress | Contracts/docs updated for Twin wave; **JPO** final FR packet + QA **§13** evidence still required |
+
+**Release gates per batch:** contract -> functional -> QA -> ethics/copy -> demo.
+**Out-of-scope rejection rule:** reject AGI-style expansion, unrestricted telemetry, and ungated continuous fine-tuning for this 2-month cycle.
 
 *Demo value (BACKLOG §1.2, §3.8):* **DX.1** ✅ Done. **DX.2** ✅ Done (2026-02-07). **DX.3** ✅ Done (2026-02-07; JPO eval — error memory: learning-engine store + GET /learning/errors; gateway GET /v1/admin/learning-errors; admin "Error memory" section).
 
@@ -81,7 +104,7 @@ Same as [BACKLOG_DEMO_2_WEEKS.md §5](BACKLOG_DEMO_2_WEEKS.md). Implement in thi
 - **Then:** IT2.1, IT2.2, IT2.3, IT2.4.
 
 **Suggested next batches (from JPO):**  
-D1.2, M1.2, O2.1, O2.2, G2.3, F2.2 ✅ Done. **Next:** 1) **LE2.2 + O2.3** (prompt tuning) or 2) **IT1.1–IT1.3** (E2E chat, memory, health); then O2.4 (functional emotions), IT2.1–IT2.4. See [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md) §6.
+Week-1/2 demo batches ✅. **Current gate:** **TCI.10** + **IT7** stack evidence + **T7R** (see §1 Twin table and [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md) §1.1). LoRA track after JPO Twin sign-off.
 
 ### JPO decisions (2025-02-06, reply to Implementer report)
 
@@ -91,9 +114,9 @@ D1.2, M1.2, O2.1, O2.2, G2.3, F2.2 ✅ Done. **Next:** 1) **LE2.2 + O2.3** (prom
 | **D1.2 — Ollama/LLM** | Include **llm-runtime as a service** in docker-compose (build from ../llm-runtime). llm-runtime proxies to Ollama. **Ollama on host:** set `OLLAMA_BASE_URL=http://host.docker.internal:11434` (Windows/Mac) or host network as needed so the llm-runtime container can reach Ollama. Document in README/GETTING_STARTED: "Run Ollama on host (e.g. `ollama serve` and pull model) before or in parallel; then `docker-compose up --build`." One command = full stack except Ollama. |
 | **M1.2 — Identity storage** | **PostgreSQL** for the identity table (as in BACKLOG_DEMO_2_WEEKS). Use the existing Postgres service in Compose; schema: name, mission, tone, personality_traits, evolution_version; one initial row for EvolveChat. |
 
-**Assigned batch (this cycle):** **None.** DX.1 Option C ✅ Done (see JPO evaluation below).
+**Assigned batch (this cycle):** **TCI.10** (doc/contract final pass + any gap Doc/JPO finds) + **residual fixes** from IT7 QA run. **TCI.1–TCI.9** ✅ in codebase (2026-04-24).
 
-**JPO evaluation DX.1 Option C (feedback permanente inline):** Delivery accepted. Permanent inline feedback per message implemented; feedback state (👍 / none / 👎) always visible next to each assistant response; compact and accessible. **DX.1 Option C marked complete.** No new batch assigned; Implementer on hold until JPO assigns next (e.g. LoRA track when resumed).
+**JPO evaluation DX.1 Option C (historical):** ✅ Complete. Twin wave: see Twin table above; JPO signs off after QA IT7 + T7R packet.
 
 **JPO → Implementer (assign DX.1 Option C — permanent inline feedback):**
 
@@ -347,6 +370,36 @@ Use these to open a chat and assign tasks. **@ mention:** `PROJECT_INSTRUCTIONS.
 
 > You are the Implementer for EvolveChat. Implement **DX.1–DX.3** (demo value — learning from error): **DX.1** acknowledgment after 👎 (user sees "I will learn from this"); **DX.2** evolution panel in admin (errors, rules added, learning applied); **DX.3** (optional) memory of error in learning-engine. Order: DX.1 → DX.2 → DX.3. Design: docs/DEMO_FLOW_VALUE.md; tasks: docs/ARCHITECT_INDICACIONES_IMPLEMENTER.md §6, BACKLOG_DEMO_2_WEEKS §1.2 and §3.8. For DX.2 ensure there is data to show (rules from LE2.1 or manual). Report back when done.  
 > @PROJECT_INSTRUCTIONS.md @docs/BACKLOG_DEMO_2_WEEKS.md @docs/DEMO_FLOW_VALUE.md @docs/ARCHITECT_INDICACIONES_IMPLEMENTER.md @frontend/README.md @frontend/INSTRUCTIONS.md @docs/API_CONTRACTS.md
+
+### Example: Implement LM3.1–LM3.3 (current JPO assignment — Twin IA local model baseline)
+
+> You are the Implementer for EvolveChat. Implement **LM3.1–LM3.3** from BACKLOG_DEMO_2_WEEKS §3.10.
+>
+> **LM3.1:** Add a PowerShell runbook/script to profile local hardware on Windows (CPU, RAM total/free, GPU, VRAM, `nvidia-smi`) and document usage in deployment/docs.
+>
+> **LM3.2:** Add a local model matrix for Twin IA with open models **<10B** (primary/secondary/fallback) for two scenarios: (A) RTX 4060 8GB VRAM, (B) machine with 64GB RAM.
+>
+> **LM3.3:** Add benchmark commands (Ollama) and a decision gate (quality/speed threshold) to choose the operational model for Twin IA. Include exact commands and acceptance criteria.
+>
+> Scope: docs + deployment scripts (+ llm-runtime docs if needed), no unrelated module changes. Report to JPO when done and do not start next batch until assigned.
+>
+> @PROJECT_INSTRUCTIONS.md @docs/BACKLOG_DEMO_2_WEEKS.md @docs/ARCHITECTURE.md @docs/LEARNING_AND_LORA.md @deployment/README.md @deployment/INSTRUCTIONS.md @llm-runtime/README.md
+
+### Example: Implement T7V2.1–T7V2.4 (current JPO assignment — Twin IA UX/contract hardening)
+
+> You are the Implementer for EvolveChat. Implement **T7V2.1–T7V2.4** from BACKLOG_DEMO_2_WEEKS §3.9 with strict scope from `FUNCIONAL_TWIN_IA_CORE.md`.
+>
+> **T7V2.1:** consent/onboarding copy for capture ON/OFF and operator control.
+>
+> **T7V2.2:** deterministic ingest acknowledgment taxonomy and stable response handling for `/v1/twin/events` (`accepted`, `ignored_capture_disabled`, `unauthorized`) with tests.
+>
+> **T7V2.3:** procedural hint message pack aligned with branding/ethics.
+>
+> **T7V2.4:** demo script messages for twin flow (save -> ingest -> procedural summary -> better answer).
+>
+> Scope: frontend + api-gateway + orchestrator + docs/contracts only as needed; no unrelated refactors. Report evidence mapped to FR-1..FR-4 and UT/IT.
+>
+> @PROJECT_INSTRUCTIONS.md @docs/FUNCIONAL_TWIN_IA_CORE.md @docs/BACKLOG_DEMO_2_WEEKS.md @docs/API_CONTRACTS.md @docs/ETHICS_AND_TRACEABILITY.md @docs/NAMING_AND_BRANDING.md @docs/DEMO_SCRIPT_MESSAGES.md
 
 ---
 

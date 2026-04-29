@@ -6,12 +6,17 @@ import {
   fetchLearningErrors,
   fetchHistory,
   fetchSessions,
+  fetchTwinSettings,
+  fetchWorkEvents,
+  putTwinSettings,
   type AdminStats,
   type EvolutionData,
   type FeedbackErrorItem,
   type LearningErrorItem,
   type MemoryHistory,
   type SessionListItem,
+  type TwinSettings,
+  type WorkEventItem,
 } from './adminApi'
 import './AdminDashboard.css'
 
@@ -29,6 +34,10 @@ export function AdminDashboard({ apiBase }: AdminDashboardProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+  const [twinUserId] = useState('default')
+  const [workEvents, setWorkEvents] = useState<WorkEventItem[]>([])
+  const [twinSettings, setTwinSettings] = useState<TwinSettings | null>(null)
+  const [twinSaving, setTwinSaving] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -36,12 +45,14 @@ export function AdminDashboard({ apiBase }: AdminDashboardProps) {
       setLoading(true)
       setError(null)
       try {
-        const [s, list, errList, evo, learnErr] = await Promise.all([
+        const [s, list, errList, evo, learnErr, events, twinSet] = await Promise.all([
           fetchAdminStats(apiBase),
           fetchSessions(apiBase, 50),
           fetchAdminErrors(apiBase, 100),
           fetchEvolution(apiBase),
           fetchLearningErrors(apiBase, 100),
+          fetchWorkEvents(apiBase, twinUserId, 80).catch(() => [] as WorkEventItem[]),
+          fetchTwinSettings(apiBase, twinUserId).catch(() => null),
         ])
         if (!cancelled) {
           setStats(s)
@@ -49,6 +60,8 @@ export function AdminDashboard({ apiBase }: AdminDashboardProps) {
           setErrors(errList)
           setEvolution(evo)
           setLearningErrors(learnErr)
+          setWorkEvents(events)
+          setTwinSettings(twinSet)
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load')
@@ -58,7 +71,7 @@ export function AdminDashboard({ apiBase }: AdminDashboardProps) {
     }
     load()
     return () => { cancelled = true }
-  }, [apiBase])
+  }, [apiBase, twinUserId])
 
   useEffect(() => {
     if (!selectedSessionId) {
@@ -169,6 +182,74 @@ export function AdminDashboard({ apiBase }: AdminDashboardProps) {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className="admin-twin" aria-label="Personal twin — work events">
+        <h3>Personal AI Twin (operator-local)</h3>
+        <p className="admin-twin-description">
+          Capture selected work signals (for example save events and tool metadata) to build procedural hints for your assistant.
+        </p>
+        <p className="admin-twin-privacy">
+          No raw file contents or secrets are required for this flow. You stay in control and can disable capture at any time.
+        </p>
+        {twinSettings && (
+          <div className="admin-twin-consent">
+            <label className="admin-twin-toggle">
+              <input
+                type="checkbox"
+                checked={twinSettings.captureEnabled}
+                disabled={twinSaving}
+                onChange={async (ev) => {
+                  setTwinSaving(true)
+                  try {
+                    const next = await putTwinSettings(apiBase, twinUserId, ev.target.checked)
+                    setTwinSettings(next)
+                  } catch {
+                    /* keep previous */
+                  } finally {
+                    setTwinSaving(false)
+                  }
+                }}
+              />
+              <span>Twin capture enabled (IDE / agent may send work signals)</span>
+            </label>
+            <p className="admin-twin-state" role="status" aria-live="polite">
+              {twinSettings.captureEnabled
+                ? 'Capture is enabled. New events can be used to refresh procedural hints.'
+                : 'Capture is disabled. New events will be ignored until you enable capture again.'}
+            </p>
+            <p className="admin-twin-hint">Operator id: <code>{twinUserId}</code> — use the same id in chat <code>user_id</code> for procedural hints.</p>
+          </div>
+        )}
+        {workEvents.length === 0 ? (
+          <p className="admin-twin-empty">No work events yet. Install the VS Code extension in <code>personal-agent/vscode-extension</code> or POST to <code>/v1/twin/events</code>.</p>
+        ) : (
+          <ul className="admin-work-events">
+            {workEvents.slice(0, 40).map((ev, i) => {
+              const rewardLabel =
+                ev.rewardFormulaId != null
+                  ? ev.rewardScore != null
+                    ? `${ev.rewardFormulaId} · ${ev.rewardScore.toFixed(3)}`
+                    : ev.rewardFormulaId
+                  : '—'
+              const rewardTitle =
+                ev.rewardFormulaId != null || ev.rewardScore != null
+                  ? `reward_formula_id=${ev.rewardFormulaId ?? ''}; reward_score=${ev.rewardScore ?? ''}`
+                  : undefined
+              return (
+                <li key={i}>
+                  <span className="we-type">{ev.type}</span>
+                  <span className="we-src">{ev.source}</span>
+                  <span className="we-ts">{ev.ts ? new Date(ev.ts).toLocaleString() : '—'}</span>
+                  <span className="we-reward" title={rewardTitle}>
+                    {rewardLabel}
+                  </span>
+                  <code className="we-payload">{JSON.stringify(ev.payload)}</code>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </section>
 

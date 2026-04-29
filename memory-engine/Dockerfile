@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY main.py .
 COPY episodic/ episodic/
 COPY identity/ identity/
+COPY twin/ twin/
 
 ENV MONGODB_URI=mongodb://mongodb:27017
 ENV MONGODB_DB_NAME=godai

@@ -46,3 +46,5 @@ llm-runtime/
 
 - [Learning and LoRA](../docs/LEARNING_AND_LORA.md)
 - [Architecture](../docs/ARCHITECTURE.md)
+- [Local model matrix (under 10B) — LM3.2](docs/MODEL_MATRIX_LOCAL_UNDER_10B.md)
+- [Ollama benchmark gate — LM3.3](../deployment/docs/OLLAMA_BENCHMARK_GATE.md)
